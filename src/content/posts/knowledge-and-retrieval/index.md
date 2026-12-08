@@ -2,7 +2,7 @@
 title: "Knowledge and retrieval"
 description: "What I learned about retrieval: how search finds candidates, how they get ranked and measured, how an agent uses them, and how Lamplighter does it."
 date: 2026-12-08
-draft: true
+draft: false
 ---
 
 Search has always been my weak spot. It just was weak.. I lowkey found it intimidating. So I spent the last week on retrieval, start to finish. How a search system finds a first pile of candidates, how those get ranked, how you prove the ranking is any good, and what changes when the thing reading the results is an agent and not a person.
@@ -839,8 +839,6 @@ To see where it misses, here are five made-up facts run through the same ranking
 
 - The RAM row is the classic keyword miss. RAM isn't memory and computer isn't laptop, and no stemmer fixes that.
 - The sister row is the no-floor problem from part 1, and the result looks like a real answer. No fact mentions a sister, but the plural rule turns "lives" into "live", so the mother's fact shares one word with the question, and with no floor one shared word is enough to come back as the only result.
-
-[SUGGESTED LINE, keep, edit or cut: So ask my agent where my sister lives and its memory hands it my mom's city. A model that trusts that answers "Pune" with a straight face.]
 
 - The last row shows how Lamplighter gets around the RAM miss. The tool description tells the model to add other words for the same thing, so the model does the query expansion (part 4) that BM25 can't. And the no-floor problem goes to the model too: the probe set has questions with no answer in memory, and checks that the agent says it doesn't know instead of trusting whatever recall handed back, so declining is designed in, as part 4 says it has to be.
 
