@@ -2,15 +2,24 @@
 import Base from "./Base.astro";
 import Contact from "../components/Contact.astro";
 import Social from "../components/Social.astro";
+import Contents from "../components/Contents.astro";
+import type { MarkdownHeading } from "astro";
 import { site } from "../site.config";
 import { isoDate, longDate, type Post } from "../lib";
 import { smartQuotes } from "../quotes";
 
 interface Props {
   post: Post;
+  headings?: MarkdownHeading[];
 }
-const { post } = Astro.props;
+const { post, headings = [] } = Astro.props;
 const { title, description, date, updated, draft } = post.data;
+
+// Only long posts get a contents list; a short one reads fine without.
+const showContents = headings.filter((h) => h.depth === 2).length >= 3;
+// About 230 words a minute, the usual figure for reading on a screen.
+const words = (post.body ?? "").split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 230));
 ---
 
 <Base
@@ -22,12 +31,14 @@ const { title, description, date, updated, draft } = post.data;
   modified={updated}
   ogImage={`/og/${post.id}.png`}
   jsonLd="post"
+  wide={showContents}
 >
-  <article>
+  <article class:list={["post", showContents && "has-contents"]}>
     <header class="post-header">
       <h1>{smartQuotes(title)}</h1>
       <p class="meta">
         <time datetime={isoDate(date)}>{longDate(date)}</time>
+        {showContents && <span>{` · ${minutes} min read`}</span>}
         {
           updated && (
             <>
@@ -38,6 +49,21 @@ const { title, description, date, updated, draft } = post.data;
         {draft && <span class="draft-tag">{" · draft"}</span>}
       </p>
     </header>
+    {showContents && <span id="contents" class="contents-anchor" />}
+    {
+      showContents && (
+        <aside class="contents contents-side" aria-label="Contents">
+          <div class="contents-sticky">
+            <p class="contents-title">
+              Contents
+              <a class="contents-close" href="#_">Close</a>
+            </p>
+            <Contents headings={headings} />
+          </div>
+        </aside>
+      )
+    }
+    {showContents && <a class="contents-toggle" href="#contents">Contents</a>}
     <div class="prose">
       <slot />
     </div>

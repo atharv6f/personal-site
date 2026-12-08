@@ -1,0 +1,38 @@
+---
+// The list of a post's sections, h2 with its h3s nested under it. Links only,
+// no script: the side copy highlights the section in view with CSS where the
+// browser supports scroll-target-group, and shows every entry elsewhere.
+import type { MarkdownHeading } from "astro";
+import { smartQuotes } from "../quotes";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+
+type Section = { heading: MarkdownHeading; children: MarkdownHeading[] };
+const sections: Section[] = [];
+for (const h of headings) {
+  if (h.depth === 2) sections.push({ heading: h, children: [] });
+  else if (h.depth === 3 && sections.length > 0) sections[sections.length - 1].children.push(h);
+}
+---
+
+<ol class="contents-list">
+  {
+    sections.map(({ heading, children }) => (
+      <li>
+        <a href={`#${heading.slug}`}>{smartQuotes(heading.text)}</a>
+        {children.length > 0 && (
+          <ol>
+            {children.map((c) => (
+              <li>
+                <a href={`#${c.slug}`}>{smartQuotes(c.text)}</a>
+              </li>
+            ))}
+          </ol>
+        )}
+      </li>
+    ))
+  }
+</ol>
