@@ -15,7 +15,7 @@ A few things before starting:
 - I'll say "passage" or "chunk" interchangeably for the piece of text that gets indexed and returned. A passage can be a whole doc or a slice of one.
 - The thing that confused me most, over and over, was *when* something happens. Some steps run once at index time, when documents go in. Others run at query time, every time someone asks. A few only run at training time, before any of it. So I'll say which one, every time.
 
-![The retrieval path. Index time: customer documents are parsed, chunked and put in indexes for words, meaning and metadata. Query time: the question becomes a search query, candidates are found under filters, reranked and cut, assembled into context, and the model answers with citations or declines.](./images/retrieval-path.svg)
+![The retrieval path. Index time: customer documents are parsed, chunked and put in indexes for words, meaning and metadata. Query time: the question becomes a search query, candidates are found under filters, reranked and cut, assembled into context, and the model answers with citations or declines.](../../../assets/images/knowledge-and-retrieval/retrieval-path.svg)
 
 *Each section below covers one box of this picture, roughly in this order.*
 
@@ -132,7 +132,7 @@ Inside the bi-encoder, one input goes through three steps:
 
 The rest made sense once I split it by when each thing happens: training time, index time and query time.
 
-![One embedding model used at three times. Training: question and passage pairs go through contrastive training and produce the model, with no vectors saved. Index time: every passage goes through the same model once and its vector is stored in the vector index. Query time: the query goes through the same model once, is compared with the stored vectors, and is then dropped.](./images/embedding-three-times.svg)
+![One embedding model used at three times. Training: question and passage pairs go through contrastive training and produce the model, with no vectors saved. Index time: every passage goes through the same model once and its vector is stored in the vector index. Query time: the query goes through the same model once, is compared with the stored vectors, and is then dropped.](../../../assets/images/knowledge-and-retrieval/embedding-three-times.svg)
 
 *Training makes the model and stores nothing for any text. Index time stores one vector per passage. Query time makes one vector, compares it, and throws it away.*
 
@@ -170,7 +170,7 @@ Approximate nearest neighbour (ANN) search gives up a little recall for a lot of
 
 **[IVF, the inverted file index](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes).** Group the vectors into clusters before any query, each with a centre point (a centroid). A query is compared with the centroids, then only with the vectors in the few nearest clusters.
 
-![IVF. Dots grouped into six clusters with centroids. The two clusters nearest the query q are searched; the rest are skipped. A true nearest neighbour just across a border, in a skipped cluster, is missed.](./images/ivf.svg)
+![IVF. Dots grouped into six clusters with centroids. The two clusters nearest the query q are searched; the rest are skipped. A true nearest neighbour just across a border, in a skipped cluster, is missed.](../../../assets/images/knowledge-and-retrieval/ivf.svg)
 
 *1 million vectors in 1,000 clusters, searching 10 of them: about 1,000 centroid comparisons plus about 10,000 vector comparisons, instead of 1,000,000.*
 
@@ -183,7 +183,7 @@ On the downside, a true neighbour just across a cluster border gets missed (rais
 
 **[HNSW, hierarchical navigable small world](https://arxiv.org/abs/1603.09320).** A graph where every vector links to a few near neighbours. I asked if the graph is made at index time and walked at query time. Yes to both.
 
-![HNSW. Three layers of the same nodes, the top layer sparse with long links and the bottom holding every vector. A walk starts at an entry point in the top layer, steps to closer neighbours, drops a layer when no neighbour is closer, and ends at the nearest node found to q in layer 0.](./images/hnsw.svg)
+![HNSW. Three layers of the same nodes, the top layer sparse with long links and the bottom holding every vector. A walk starts at an entry point in the top layer, steps to closer neighbours, drops a layer when no neighbour is closer, and ends at the nearest node found to q in layer 0.](../../../assets/images/knowledge-and-retrieval/hnsw.svg)
 
 *The top layer has few vectors and long links, like an express train. The bottom has all of them, like the local.*
 
@@ -195,7 +195,7 @@ No training step, and it takes inserts any time, which is why it's the default i
 
 **[PQ, product quantization](https://hal.archives-ouvertes.fr/file/index/docid/825085/filename/jegou_pq_postprint.pdf).** I only got this one once I worked it through with real numbers, so here it is that way.
 
-![Product quantization. A vector of 8 numbers is cut into 4 pieces of 2. Each piece is replaced by the id of its nearest centre in a codebook of 256 centres learned by k-means. The vector is stored as the codes 17, 203, 64 and 9, one byte each.](./images/pq.svg)
+![Product quantization. A vector of 8 numbers is cut into 4 pieces of 2. Each piece is replaced by the id of its nearest centre in a codebook of 256 centres learned by k-means. The vector is stored as the codes 17, 203, 64 and 9, one byte each.](../../../assets/images/knowledge-and-retrieval/pq.svg)
 
 *Cut, look up the nearest centre per piece, store the centre's number.*
 
@@ -228,7 +228,7 @@ A vector index only knows closeness. Say 10 million passages, one customer owns 
 
 I pushed back on this one, because "a strict filter breaks the graph" read like an assumption. The arithmetic below convinced me.
 
-![One HNSW node with 16 links. With a filter that allows 1 node in 100, on average 0.16 of its 16 neighbours pass, so a walk that may only step on allowed nodes has nowhere to step.](./images/filtered-walk.svg)
+![One HNSW node with 16 links. With a filter that allows 1 node in 100, on average 0.16 of its 16 neighbours pass, so a walk that may only step on allowed nodes has nowhere to step.](../../../assets/images/knowledge-and-retrieval/filtered-walk.svg)
 
 *Each node has 16 links, picked at build time with no idea what anyone will filter on. With a filter that allows 1 in 100, that's 16 × 0.01 = 0.16 allowed neighbours per node, so most nodes have no allowed neighbour to step to.*
 
@@ -253,7 +253,7 @@ Run the query through both indexes and merge the two lists (fusion). The two sco
 
 Reciprocal rank fusion (RRF) uses ranks only. Each list gives a passage 1 / (k + rank), and you add those up. k = 60 comes from the [original 2009 paper](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf), where it "was fixed during a pilot investigation and not altered during subsequent validation".
 
-![RRF. A keyword list ranks A, B, C and a vector list ranks C, A, D. Each list gives 1 over 60 plus rank; the sums put A first at 0.0325, then C at 0.0323, B at 0.0161 and D at 0.0159.](./images/rrf.svg)
+![RRF. A keyword list ranks A, B, C and a vector list ranks C, A, D. Each list gives 1 over 60 plus rank; the sums put A first at 0.0325, then C at 0.0323, B at 0.0161 and D at 0.0159.](../../../assets/images/knowledge-and-retrieval/rrf.svg)
 
 *A and C show up in both lists, so they end up above B and D, which each appear in only one.*
 
@@ -295,7 +295,7 @@ For Elasticsearch or OpenSearch, size alone is rarely the reason to leave, since
 
 The first stage is fast and rough. The right passage is often in the top hundred and not in the top five. The scorers that order well read the query and the passage together, which means one model run per passage. A million runs per query is unaffordable. So ranking runs in stages: a cheap first stage narrows the corpus to about 100, and a costly second stage orders those 100. People call it retrieve and rerank, a multi-stage pipeline, or a cascade.
 
-![Ranking in stages. A query goes to a first stage that finds about 100 candidates, judged on recall at k. A reranker orders them, judged on nDCG or MRR. Diversity, freshness and the cut leave the top 5, judged on precision at k. The model answers, judged on faithfulness and correctness. A note beside the first stage says a later stage can reorder but cannot add a passage the first stage missed.](./images/stages.svg)
+![Ranking in stages. A query goes to a first stage that finds about 100 candidates, judged on recall at k. A reranker orders them, judged on nDCG or MRR. Diversity, freshness and the cut leave the top 5, judged on precision at k. The model answers, judged on faithfulness and correctness. A note beside the first stage says a later stage can reorder but cannot add a passage the first stage missed.](../../../assets/images/knowledge-and-retrieval/stages.svg)
 
 *Each stage is judged by its own measure.*
 
@@ -315,7 +315,7 @@ My first question was "even bi-encoder was trained beforehand.. how is it differ
 | Index time | once per passage, vector stored | can't run, it needs the query |
 | Query time | one run on the query, then a dot product per candidate | one run per candidate |
 
-![Three panels. Bi-encoder: query and passage each go through an encoder to one vector, the passage at index time, then a dot product. Cross-encoder: one model reads both and gives one score, nothing stored. Late interaction: a vector per token on each side, the passage's at index time, then MaxSim sums each query token's best match.](./images/encoders.svg)
+![Three panels. Bi-encoder: query and passage each go through an encoder to one vector, the passage at index time, then a dot product. Cross-encoder: one model reads both and gives one score, nothing stored. Late interaction: a vector per token on each side, the passage's at index time, then MaxSim sums each query token's best match.](../../../assets/images/knowledge-and-retrieval/encoders.svg)
 
 *Where the query and passage meet sets the trade-off. Meeting late is cheap, and meeting early sees more but costs a model run per pair.*
 
@@ -433,7 +433,7 @@ Ranking B has the same five passages, best one first: 3, 0, 1, 0, 2. P@5 and R@5
 
 **Average precision (AP).** I didn't get this one at all the first time, and it only made sense after I worked through ranking A slowly.
 
-![Average precision on two rankings. Ranking A has hits at ranks 2, 3 and 5, with precision 0.50, 0.67 and 0.60 at those ranks, summed to 1.77 and divided by all 4 relevant passages for 0.44. Ranking B has hits at ranks 1, 3 and 5, with precision 1.00, 0.67 and 0.60, giving 0.57.](./images/average-precision.svg)
+![Average precision on two rankings. Ranking A has hits at ranks 2, 3 and 5, with precision 0.50, 0.67 and 0.60 at those ranks, summed to 1.77 and divided by all 4 relevant passages for 0.44. Ranking B has hits at ranks 1, 3 and 5, with precision 1.00, 0.67 and 0.60, giving 0.57.](../../../assets/images/knowledge-and-retrieval/average-precision.svg)
 
 *Precision is checked only at the ranks that hold a hit. The relevant passage that never showed up still counts in the divisor.*
 
@@ -527,7 +527,7 @@ Overlap repeats the end of one chunk at the start of the next, so a cut sentence
 
 **Small-to-big.** I didn't get this one on first read. A chunk does two jobs that pull in opposite directions, since matching works best on small text and answering needs large text. Small-to-big gives each job its own text.
 
-![Small-to-big. At index time a returns section is stored as text and read by id, and each of its three sentences gets its own vector with a pointer to the section. At query time, "how long do I have to return a tent?" matches sentence 1, the system follows its parent id, and the model gets all three rules.](./images/small-to-big.svg)
+![Small-to-big. At index time a returns section is stored as text and read by id, and each of its three sentences gets its own vector with a pointer to the section. At query time, "how long do I have to return a tent?" matches sentence 1, the system follows its parent id, and the model gets all three rules.](../../../assets/images/knowledge-and-retrieval/small-to-big.svg)
 
 *Only the small pieces get vectors. The section is stored as plain text and fetched by id.*
 
@@ -544,7 +544,7 @@ A chunk like "Revenue grew by 3% over the previous quarter" doesn't say which co
 
 **[Contextual retrieval](https://www.anthropic.com/news/contextual-retrieval)** (Anthropic, 2024) adds two steps at index time and changes nothing at query time. I kept mixing up the order of the steps, so here they are in order.
 
-![Contextual retrieval. Index time: parse, chunk, a model writes context from the whole document and one chunk, the context is joined in front of the chunk, and the joined text is indexed in BM25 and vectors. Before: "Revenue grew by 3% over the previous quarter." After: "This is from ACME's filing for Q2 2023." in front. At query time both indexes are searched unchanged and now match the name and quarter.](./images/contextual-retrieval.svg)
+![Contextual retrieval. Index time: parse, chunk, a model writes context from the whole document and one chunk, the context is joined in front of the chunk, and the joined text is indexed in BM25 and vectors. Before: "Revenue grew by 3% over the previous quarter." After: "This is from ACME's filing for Q2 2023." in front. At query time both indexes are searched unchanged and now match the name and quarter.](../../../assets/images/knowledge-and-retrieval/contextual-retrieval.svg)
 
 *Writing the context and joining it to the chunk are the new steps, and the query side stays as it was.*
 
@@ -648,7 +648,7 @@ Every technique here either finds the part the question needs, or reads everythi
 - Is the question about one part ("what's the return window for boots?") or the whole ("what are the main complaints this quarter?")? The [GraphRAG paper](https://arxiv.org/abs/2404.16130) calls the second kind a global question.
 - Was the content indexed ahead of time (a help centre), or does it arrive at query time (an upload, a fetched page)?
 
-![A two by two map. Indexed ahead and about one part: 1, search the index with hybrid search and reranking. Indexed ahead and about the whole: 2, summaries written at index time, RAPTOR, GraphRAG, LazyGraphRAG, LightRAG. Arrives at query time and about one part: 3, find the part inside the file with truncation, index on the spot, agentic search in the file, or a recursive language model. Arrives at query time and about the whole: 4, read every piece and combine with map-reduce, hierarchical merging, refine or subagents.](./images/four-cases.svg)
+![A two by two map. Indexed ahead and about one part: 1, search the index with hybrid search and reranking. Indexed ahead and about the whole: 2, summaries written at index time, RAPTOR, GraphRAG, LazyGraphRAG, LightRAG. Arrives at query time and about one part: 3, find the part inside the file with truncation, index on the spot, agentic search in the file, or a recursive language model. Arrives at query time and about the whole: 4, read every piece and combine with map-reduce, hierarchical merging, refine or subagents.](../../../assets/images/knowledge-and-retrieval/four-cases.svg)
 
 *The two questions give four cases, and each technique below belongs to one of them.*
 
@@ -658,13 +658,13 @@ Every technique here either finds the part the question needs, or reads everythi
 
 - [RAPTOR](https://arxiv.org/abs/2401.18059), Recursive Abstractive Processing for Tree-Organized Retrieval. An indexing method from a 2024 paper, not a model or a product. One extra index step after chunking, with any vector index. Embed the chunks, group them by similarity, have a model summarise each group, and repeat up to a top level. Chunks and summaries go into one index, and query time is unchanged: a broad question matches a high summary, a narrow one matches a chunk. The paper reported +20% absolute accuracy on the QuALITY benchmark with GPT-4. RAGFlow has it as a switch, off by default, with a warning about the token cost.
 
-![RAPTOR. Tickets 1 to 40 about zippers and 41 to 60 about late orders are grouped by close embeddings and summarised into "Summit tent zippers fail in month one" and "Orders to the north arrive late", which are summarised again into "Top complaints: zippers, late orders". All of these go into one index.](./images/raptor.svg)
+![RAPTOR. Tickets 1 to 40 about zippers and 41 to 60 about late orders are grouped by close embeddings and summarised into "Summit tent zippers fail in month one" and "Orders to the north arrive late", which are summarised again into "Top complaints: zippers, late orders". All of these go into one index.](../../../assets/images/knowledge-and-retrieval/raptor.svg)
 
 *Forty tickets about one zipper become one sentence a broad question can match.*
 
 - GraphRAG, a Microsoft Research method (2024) and an [open-source library](https://microsoft.github.io/graphrag/query/overview). Its extra index step is that a model pulls entities and relations out of every chunk into a graph, the graph is split into communities (the Leiden algorithm, at several levels), and a model summarises each community. Here it is on three chunks:
 
-![GraphRAG. Three chunks, "Summit tent zipper fails", "Norvik supplies the zippers" and "Trail stove igniter fails", go through entity and relation extraction into a graph with community A (Summit tent, zipper, Norvik) and community B (Trail stove, igniter). Each community is summarised. At query time each summary answers "what are the main complaints this quarter?" in parallel with a score, and one final answer is written, highest score first.](./images/graphrag.svg)
+![GraphRAG. Three chunks, "Summit tent zipper fails", "Norvik supplies the zippers" and "Trail stove igniter fails", go through entity and relation extraction into a graph with community A (Summit tent, zipper, Norvik) and community B (Trail stove, igniter). Each community is summarised. At query time each summary answers "what are the main complaints this quarter?" in parallel with a score, and one final answer is written, highest score first.](../../../assets/images/knowledge-and-retrieval/graphrag.svg)
 
 *Community A's summary says the tents fail and Norvik makes the zippers. No single chunk says both, so the graph joined facts from two chunks.*
 
@@ -699,7 +699,7 @@ A study on book summaries ([BooookScore](https://arxiv.org/abs/2310.00785)) foun
 
 **A closer look at the recursive language model (RLM).** This is a research design I found really interesting (Zhang, Kraska and Khattab, MIT, now a NeurIPS 2026 [paper](https://arxiv.org/abs/2512.24601) with a [Python package](https://github.com/alexzhang13/rlm)). It runs an ordinary model in a particular way, so it lives in the harness, and the long input never goes into any model's window.
 
-![A recursive language model. The root model sees only the question, the input size and its first lines. The 400-page manual sits in a variable inside a code environment. The root sends code to run, gets a short size-capped printout back, the code sends one slice to a sub-call model, its answer is saved in a variable, and when done the variable Final becomes the answer.](./images/rlm.svg)
+![A recursive language model. The root model sees only the question, the input size and its first lines. The 400-page manual sits in a variable inside a code environment. The root sends code to run, gets a short size-capped printout back, the code sends one slice to a sub-call model, its answer is saved in a variable, and when done the variable Final becomes the answer.](../../../assets/images/knowledge-and-retrieval/rlm.svg)
 
 *The model, through code, calls a model on part of its own input, which is where "recursive" in the name comes from.*
 
@@ -764,7 +764,7 @@ So retrieval missed a passage, and the generator made one up. TruLens's version 
 
 **Finding the stage that broke.** Take one failed question with its trace and go down the path, asking each question below, and the first "no" marks the stage that broke.
 
-![Eight questions in order, each with its failure name. Is the answer in the knowledge base (missing content)? Did parsing and chunking keep it whole (bad parse or cut)? Is the chunk indexed, current and visible to this user (stale or wrongly scoped)? Was the right query sent (wrong query)? Is the chunk among the candidates (first stage missed)? Is it in the top k handed over (missed the top ranked)? Did it survive assembly (not in context)? Did the answer use it (not extracted)?](./images/ladder.svg)
+![Eight questions in order, each with its failure name. Is the answer in the knowledge base (missing content)? Did parsing and chunking keep it whole (bad parse or cut)? Is the chunk indexed, current and visible to this user (stale or wrongly scoped)? Was the right query sent (wrong query)? Is the chunk among the candidates (first stage missed)? Is it in the top k handed over (missed the top ranked)? Did it survive assembly (not in context)? Did the answer use it (not extracted)?](../../../assets/images/knowledge-and-retrieval/ladder.svg)
 
 *Sort 20 to 50 failed questions by their first "no" and fix the biggest pile first, which is usually one of the early steps.*
 
@@ -780,7 +780,7 @@ Lamplighter is still being built, so don't judge, it's shit right now.
 
 Lamplighter isn't a RAG system over documents, at least not yet. There's no ingestion pipeline, no chunks, no embeddings, no vector store and no reranker. All of its retrieval is tools the model chooses to call, plus a small slice of memory that sits in every prompt.
 
-![Lamplighter's retrieval. You, in the terminal or on Telegram, talk to the model in the agent loop. Every prompt holds a frozen memory index of about 2,000 tokens plus AGENTS.md and skill names. The model calls four kinds of tools: recall (BM25 over fact files, filtered first, top 5), search_files and read_file (grep and find, line ranges), explore (a read-only child run, only its report returns), and web_fetch and read_pages (one page as text, or a browser child run). Outside text arrives wrapped and is never an instruction. Every result is cut to 30,000 characters, head and tail, with the full text saved for read_output.](./images/lamplighter-map.svg)
+![Lamplighter's retrieval. You, in the terminal or on Telegram, talk to the model in the agent loop. Every prompt holds a frozen memory index of about 2,000 tokens plus AGENTS.md and skill names. The model calls four kinds of tools: recall (BM25 over fact files, filtered first, top 5), search_files and read_file (grep and find, line ranges), explore (a read-only child run, only its report returns), and web_fetch and read_pages (one page as text, or a browser child run). Outside text arrives wrapped and is never an instruction. Every result is cut to 30,000 characters, head and tail, with the full text saved for read_output.](../../../assets/images/knowledge-and-retrieval/lamplighter-map.svg)
 
 *Apart from the memory index at the front of the prompt, every retrieval step runs only when the model calls a tool.*
 
@@ -797,7 +797,7 @@ Lamplighter keeps facts about me across sessions.
 
 > "Search the person's saved memories by keyword. Use it when the answer may be something they told you in an earlier session and the memory index does not have it. Put several words in query, with other words for the same thing, since the search matches words, not meaning."
 
-![One recall. The model calls recall with "laptop memory RAM computer". The harness reads every fact file, keeps facts in use, makes words with NFKC, casefolding, runs of letters and digits and a dropped final s, ranks with BM25 by hand with k1 1.2, b 0.75 and no floor, and returns the top 5 best first, ties by id. 5,000 facts and 100 queries on a Mac took a median of 130 ms.](./images/lamplighter-recall.svg)
+![One recall. The model calls recall with "laptop memory RAM computer". The harness reads every fact file, keeps facts in use, makes words with NFKC, casefolding, runs of letters and digits and a dropped final s, ranks with BM25 by hand with k1 1.2, b 0.75 and no floor, and returns the top 5 best first, ties by id. 5,000 facts and 100 queries on a Mac took a median of 130 ms.](../../../assets/images/knowledge-and-retrieval/lamplighter-recall.svg)
 
 *Each call reads every fact, filters, and counts words on the spot, without any stored index.*
 
