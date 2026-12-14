@@ -23,8 +23,8 @@ export interface Project {
 
 export const projects: Project[] = [
   {
-    slug: "harness",
-    name: "Harness",
+    slug: "halter",
+    name: "Halter",
     line: "An open-source agent harness",
     about: ["An open-source agent harness, built one layer at a time."],
     tabs: [overview, howItWorks, benchmarks, changelog, writing],
