@@ -6,6 +6,7 @@ import Contact from "../components/Contact.astro";
 import PostList from "../components/PostList.astro";
 import { site } from "../site.config";
 import { getPosts } from "../lib";
+import { projects } from "../projects";
 import { homeParagraphs } from "../home-text";
 import raw from "../content/home.txt?raw";
 import photo from "../assets/images/atharv.jpg";
@@ -29,9 +30,26 @@ const photoUrl = new URL(optimised.src, site.url).href;
     {paragraphs.map((lines) => <p>{lines.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>)}
   </div>
   <Contact />
+  <section class="building">
+    <h2>claude is currently working on:</h2>
+    <ul class="rows">
+      {
+        projects.map((p) => (
+          <li>
+            <span class="label">{p.name}</span>
+            <a href={`/${p.slug}/`}>{p.line}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
   {
     posts.length > 0 ? (
-      <section class="writing"><h2>Writing</h2><PostList posts={posts} /></section>
+      <section class="writing">
+        <h2>Writing</h2>
+        <PostList posts={posts} />
+        <p class="meta"><a href="/writing/">All writing</a></p>
+      </section>
     ) : (
       <p class="meta soon">posts soon.. probably</p>
     )

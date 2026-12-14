@@ -3,6 +3,7 @@ title: "Knowledge and retrieval"
 description: "What I learned about retrieval: how search finds candidates, how they get ranked and measured, how an agent uses them, and how Lamplighter does it."
 date: 2026-12-08
 draft: false
+tags: ["Lamplighter", "retrieval"]
 ---
 
 Search has always been my weak spot. It just was weak.. I lowkey found it intimidating. So I spent the last week on retrieval, start to finish. How a search system finds a first pile of candidates, how those get ranked, how you prove the ranking is any good, and what changes when the thing reading the results is an agent and not a person.

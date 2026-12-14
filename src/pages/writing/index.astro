@@ -1,0 +1,96 @@
+---
+// Every post, with one search box. Tags sit inside the box: picking one drops it into the bar,
+// and typed words filter on top. With scripts off the box stays hidden and the full list shows.
+import Base from "../../layouts/Base.astro";
+import PostList from "../../components/PostList.astro";
+import { getPosts } from "../../lib";
+import { projects } from "../../projects";
+
+const posts = await getPosts();
+const projectNames = projects.map((p) => p.name);
+const used = new Set(posts.flatMap((p) => p.data.tags));
+// Project tags first, then topics by name.
+const tags = [
+  ...projectNames.filter((name) => used.has(name)),
+  ...[...used].filter((tag) => !projectNames.includes(tag)).sort(),
+];
+---
+
+<Base title="Writing" description="Everything I've written, on the projects and off them." path="/writing/">
+  <h1>Writing</h1>
+  {
+    posts.length > 0 ? (
+      <>
+        <div class="search" data-tags={JSON.stringify(tags)} hidden>
+          <div class="search-row">
+            <input type="search" aria-label="Search writing" placeholder="Search by word, project or topic" />
+          </div>
+          <div class="search-tags">
+            <span class="meta">Tags</span>
+          </div>
+        </div>
+        <PostList posts={posts} />
+        <p class="meta" data-none hidden>No posts match.</p>
+      </>
+    ) : (
+      <p class="meta">wip</p>
+    )
+  }
+  <script is:inline>
+    (() => {
+      const box = document.querySelector(".search");
+      if (!box) return;
+      const input = box.querySelector("input");
+      const offers = box.querySelector(".search-tags");
+      const none = document.querySelector("[data-none]");
+      const rows = [...document.querySelectorAll(".post-list li")];
+      const tags = JSON.parse(box.dataset.tags);
+      let picked = [];
+
+      const button = (className, text, label, onClick) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = className;
+        el.textContent = text;
+        el.setAttribute("aria-label", label);
+        el.addEventListener("click", onClick);
+        return el;
+      };
+
+      function draw() {
+        const words = input.value.trim().toLowerCase();
+        box.querySelectorAll("button").forEach((el) => el.remove());
+        for (const tag of picked) {
+          const remove = () => {
+            picked = picked.filter((t) => t !== tag);
+            draw();
+          };
+          input.before(button("picked", tag + " ×", "Remove " + tag, remove));
+        }
+        for (const tag of tags) {
+          if (picked.includes(tag) || !tag.toLowerCase().includes(words)) continue;
+          const add = () => {
+            picked = [...picked, tag];
+            input.value = "";
+            draw();
+            input.focus();
+          };
+          offers.append(button("offer", tag, "Add tag " + tag, add));
+        }
+        offers.hidden = !offers.querySelector("button");
+        let shown = 0;
+        for (const row of rows) {
+          const rowTags = JSON.parse(row.dataset.tags);
+          const match = picked.every((t) => rowTags.includes(t)) && row.textContent.toLowerCase().includes(words);
+          row.hidden = !match;
+          if (match) shown += 1;
+        }
+        none.hidden = shown > 0;
+      }
+
+      input.addEventListener("input", draw);
+      box.hidden = false;
+      draw();
+    })();
+  </script>
+</Base>

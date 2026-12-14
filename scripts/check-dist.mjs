@@ -95,8 +95,9 @@ for (const file of textFiles) {
     }
   }
 
-  // 3. Scripts
-  if (extname(file) === ".html") {
+  // 3. Scripts. The Writing page is the one page allowed a script: its search box
+  // cannot filter as you type without one, and the page still lists every post with scripts off.
+  if (extname(file) === ".html" && rel(file) !== join("writing", "index.html")) {
     for (const m of text.matchAll(/<script\b[^>]*>/gi)) {
       if (!/\btype\s*=\s*["']?application\/ld\+json["']?/i.test(m[0])) {
         errors.push(`${rel(file)}: non-JSON-LD script tag: ${m[0]}`);

@@ -10,11 +10,12 @@ const { posts } = Astro.props;
 <ul class="post-list">
   {
     posts.map((p) => (
-      <li>
+      <li data-tags={JSON.stringify(p.data.tags)}>
         <time datetime={isoDate(p.data.date)}>{isoDate(p.data.date)}</time>
         <span>
           <a href={`/posts/${p.id}/`}>{smartQuotes(p.data.title)}</a>
           {p.data.draft && <span class="draft-tag">{" draft"}</span>}
+          {p.data.tags.length > 0 && <span class="tags">{p.data.tags.join(" · ")}</span>}
         </span>
       </li>
     ))

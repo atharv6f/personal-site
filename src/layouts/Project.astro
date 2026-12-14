@@ -1,0 +1,29 @@
+---
+// One tab of a project: the project's name and line, its tabs, then the tab's content.
+import Base from "./Base.astro";
+import { tabPath, type Project, type Tab } from "../projects";
+
+interface Props {
+  project: Project;
+  tab: Tab;
+}
+const { project, tab } = Astro.props;
+const title = tab.slug ? `${project.name}: ${tab.label}` : project.name;
+---
+
+<Base title={title} description={project.line} path={tabPath(project, tab)}>
+  <div class="project-head">
+    <h1>{project.name}</h1>
+    <p class="meta">{project.line}</p>
+  </div>
+  <nav class="tabs" aria-label={project.name}>
+    {
+      project.tabs.map((t) => (
+        <a href={tabPath(project, t)} aria-current={t.slug === tab.slug ? "page" : undefined}>
+          {t.label}
+        </a>
+      ))
+    }
+  </nav>
+  <slot />
+</Base>
