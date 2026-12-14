@@ -8,6 +8,7 @@ import "../styles/contents.css";
 import Head from "../components/Head.astro";
 import Footer from "../components/Footer.astro";
 import { site } from "../site.config";
+import { projects } from "../projects";
 
 interface Props {
   title: string;
@@ -23,6 +24,7 @@ interface Props {
   wide?: boolean;
 }
 const props = Astro.props;
+const inProject = projects.some((p) => props.path.startsWith(`/${p.slug}/`));
 ---
 
 <!doctype html>
@@ -31,9 +33,26 @@ const props = Astro.props;
     <Head {...props} />
   </head>
   <body class:list={[props.wide && "wide"]}>
-    {props.path !== "/" && (
-      <header><div class="wrap"><a class="site-name" href="/">{site.name}</a></div></header>
-    )}
+    <header>
+      <div class="wrap">
+        {props.path !== "/" && <a class="site-name" href="/">{site.name}</a>}
+        <nav class="site-nav" aria-label="Site">
+          <details class="menu" data-current={inProject ? "" : undefined}>
+            <summary>Building</summary>
+            <div class="menu-list">
+              {
+                projects.map((p) => (
+                  <a href={`/${p.slug}/`} aria-current={props.path.startsWith(`/${p.slug}/`) ? "page" : undefined}>
+                    {p.name}
+                  </a>
+                ))
+              }
+            </div>
+          </details>
+          <a href="/writing/" aria-current={props.path === "/writing/" ? "page" : undefined}>Writing</a>
+        </nav>
+      </div>
+    </header>
     <main class="wrap">
       <slot />
     </main>

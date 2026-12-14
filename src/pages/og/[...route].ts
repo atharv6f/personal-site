@@ -25,10 +25,10 @@ export const { getStaticPaths, GET } = await OGImageRoute({
     padding: 80,
     border: { color: [11, 95, 90], width: 16, side: "inline-start" },
     font: {
-      title: { color: [29, 28, 26], size: 64, weight: "SemiBold", lineHeight: 1.2, families: ["Source Serif 4"] },
-      description: { color: [91, 88, 82], size: 36, lineHeight: 1.3, families: ["Source Serif 4"] },
+      title: { color: [29, 28, 26], size: 64, weight: "Bold", lineHeight: 1.2, families: ["iA Writer Quattro S"] },
+      description: { color: [91, 88, 82], size: 36, lineHeight: 1.3, families: ["iA Writer Quattro S"] },
     },
-    fonts: ["./public/fonts/source-serif-4-latin-wght-normal.woff2"],
+    fonts: ["./public/fonts/iAWriterQuattroS-Regular.woff2", "./public/fonts/iAWriterQuattroS-Bold.woff2"],
     cacheDir: false,
   }),
 });

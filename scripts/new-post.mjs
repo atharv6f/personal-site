@@ -33,6 +33,6 @@ const q = (s) => JSON.stringify(s);
 mkdirSync(dir, { recursive: true });
 writeFileSync(
   file,
-  `---\ntitle: ${q(title)}\ndescription: ""\ndate: ${today}\ndraft: true\n---\n\n`,
+  `---\ntitle: ${q(title)}\ndescription: ""\ndate: ${today}\ndraft: true\ntags: []\n---\n\n`,
 );
 console.log(`created ${file}`);

@@ -1,27 +1,24 @@
 h1,
 h2,
 h3 {
-  font-weight: 600;
-  line-height: 1.25;
-  margin: 2rem 0 0.5rem;
+  font-weight: 700;
+  line-height: var(--u);
 }
 h1 {
-  font-size: 1.953em;
-  margin-top: 0;
+  font-size: 1.5rem;
+  margin: 0 0 var(--u);
 }
-h2 {
-  font-size: 1.563em;
-  border-top: 1px solid var(--border);
-  padding-top: 1.5rem;
-  margin-top: 3rem;
+h2,
+h3 {
+  font-size: 1rem;
+  margin: calc(2 * var(--u)) 0 calc(0.5 * var(--u));
+}
+/* Inside a post the two heading levels need to look different. */
+.prose h2 {
+  font-size: 1.25rem;
 }
 .prose > h2:first-child {
-  border-top: 0;
-  padding-top: 0;
-  margin-top: 1.5rem;
-}
-h3 {
-  font-size: 1.25em;
+  margin-top: 0;
 }
 p,
 ul,
@@ -29,14 +26,14 @@ ol,
 blockquote,
 pre,
 figure {
-  margin: 0 0 1.5em;
+  margin: 0 0 var(--u);
 }
 ul,
 ol {
   padding-left: 1.5rem;
 }
 li {
-  margin-block: 0.25rem;
+  margin: 0;
 }
 blockquote {
   border-left: 2px solid var(--border-strong);
@@ -49,13 +46,13 @@ blockquote > :last-child {
 hr {
   border: 0;
   border-top: 1px solid var(--border);
-  margin: 3rem 0;
+  margin: calc(2 * var(--u)) 0;
 }
 .post-header {
-  margin-bottom: 2rem;
+  margin-bottom: var(--u);
 }
 .post-header h1 {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0;
 }
 .post-header p {
   margin: 0;
@@ -65,9 +62,9 @@ sup a {
 }
 section[data-footnotes] {
   border-top: 1px solid var(--border);
-  margin-top: 3rem;
-  padding-top: 1rem;
-  font-size: 0.875em;
+  margin-top: calc(2 * var(--u));
+  padding-top: var(--u);
+  font-size: 0.875rem;
   color: var(--muted);
 }
 section[data-footnotes] ol {
@@ -86,7 +83,7 @@ img {
 }
 .prose picture {
   display: block;
-  margin: 0 0 1.5em;
+  margin: 0 0 var(--u);
   text-align: center;
 }
 .prose picture img {
@@ -99,7 +96,10 @@ img {
   }
 }
 figcaption {
-  font: 0.875rem var(--sans);
+  font-size: 0.875rem;
   color: var(--muted);
   margin-top: 0.5rem;
+}
+.prose .meta {
+  margin: 0;
 }

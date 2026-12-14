@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { site, isTodo } from "../src/site.config.ts";
+import { projects, tabPath } from "../src/projects.ts";
 
 const skip = !existsSync("dist/index.html") && "dist/ not built";
 const read = (p: string) => readFileSync(`dist/${p}`, "utf8");
@@ -12,6 +13,9 @@ const postDirs = (): string[] =>
   existsSync("dist/posts")
     ? readdirSync("dist/posts").filter((d) => statSync(join("dist/posts", d)).isDirectory())
     : [];
+// A post's tags, read from its source front matter.
+const postTags = (slug: string): string[] =>
+  JSON.parse(/^tags: (\[.*\])$/m.exec(readFileSync(`src/content/posts/${slug}/index.md`, "utf8"))?.[1] ?? "[]");
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -34,14 +38,11 @@ test("Home: structure, order, social row, no old sections", { skip }, () => {
   const row = html.match(/class="social"[\s\S]*?<\/ul>/)![0];
   assert.deepEqual(row.match(/aria-label="[^"]+"/g), ['aria-label="X"', 'aria-label="LinkedIn"', 'aria-label="GitHub"', 'aria-label="Email"']);
   assert.match(row, /href="mailto:atharv@getbrink\.io" aria-label="Email"/);
-  assert.doesNotMatch(html, /<nav/);
   assert.doesNotMatch(html, /class="skip"/);
-  const main = html.indexOf("<main");
-  assert.ok(main > 0);
-  assert.doesNotMatch(html.slice(0, main), /<header/);
+  assert.ok(html.indexOf("<main") > 0);
   assert.match(html, /"@type":"Person"/);
   assert.match(html, /"image":"https:\/\/atharv\.getbrink\.io\//);
-  assert.doesNotMatch(html, /Updated|All writing|class="featured"|Working on the same problem|Where I am right now/);
+  assert.doesNotMatch(html, /Updated|class="featured"|Working on the same problem|Where I am right now/);
   const img = html.match(/<img\b[^>]*>/)![0];
   // Astro serialises an empty alt as a bare `alt` attribute.
   assert.match(img, /\balt(?:=""|(?=[\s>]))/);
@@ -59,8 +60,7 @@ test("Booking button renders only when site.booking is set", { skip }, () => {
   }
 });
 
-test("Writing: no /writing/ page; Home lists posts only when there are any", { skip }, () => {
-  assert.equal(existsSync("dist/writing"), false);
+test("Writing on Home: posts listed only when there are any, with a link to the full page", { skip }, () => {
   const html = read("index.html");
   if (postDirs().length === 0) {
     assert.doesNotMatch(html, /<h2>Writing/);
@@ -70,14 +70,66 @@ test("Writing: no /writing/ page; Home lists posts only when there are any", { s
     assert.match(html, /<h2>Writing<\/h2>/);
     assert.match(html, /class="post-list"/);
     assert.match(html, /href="\/posts\//);
+    assert.match(html, /<a href="\/writing\/">All writing<\/a>/);
   }
+});
+
+test("Header: every page has the site name, the Building menu and Writing", { skip }, () => {
+  for (const f of walk("dist").filter((f) => f.endsWith(".html"))) {
+    const header = readFileSync(f, "utf8").match(/<header>[\s\S]*?<\/header>/)?.[0] ?? "";
+    // Home opens on the name already, so its header does not repeat it.
+    if (f === join("dist", "index.html")) assert.doesNotMatch(header, /class="site-name"/, f);
+    else assert.match(header, /class="site-name" href="\/"/, f);
+    const menu = header.match(/<details class="menu"[\s\S]*?<\/details>/)?.[0] ?? "";
+    assert.match(menu, /<summary>Building<\/summary>/, f);
+    assert.deepEqual(
+      menu.match(/href="[^"]+"/g),
+      projects.map((p) => `href="/${p.slug}/"`),
+      f,
+    );
+    assert.match(header, /<\/details>\s*<a href="\/writing\/"[^>]*>Writing<\/a>/, f);
+  }
+});
+
+test("Projects: each has its tabs, and a tab with no content says only wip", { skip }, () => {
+  for (const project of projects) {
+    for (const tab of project.tabs) {
+      const html = read(`${tabPath(project, tab).slice(1)}index.html`);
+      const tabs = html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)![0];
+      assert.deepEqual(
+        [...tabs.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]),
+        project.tabs.map((t) => tabPath(project, t)),
+      );
+      assert.match(tabs, new RegExp(`href="${escapeRe(tabPath(project, tab))}" aria-current="page"`));
+      const main = html.match(/<main[\s\S]*?<\/main>/)![0];
+      const body = main.slice(main.indexOf("</nav>")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const tagged = postDirs().filter((d) => postTags(d).includes(project.name));
+      if (!tab.slug) assert.ok(body.startsWith(project.about[0]), `${project.slug} overview text`);
+      else if (tab.slug === "writing" && tagged.length > 0) {
+        for (const d of tagged) assert.match(main, new RegExp(`href="/posts/${escapeRe(d)}/"`));
+      } else assert.equal(body, "wip", `${project.slug}/${tab.slug}`);
+    }
+  }
+});
+
+test("Writing page: lists every post with its tags, and offers those tags to the search box", { skip }, () => {
+  const html = read("writing/index.html");
+  const offered: string[] = JSON.parse(decode(html.match(/class="search" data-tags="([^"]*)"/)![1]));
+  for (const d of postDirs()) {
+    const row = html.match(new RegExp(`<li data-tags="([^"]*)">(?:(?!</li>)[\\s\\S])*href="/posts/${escapeRe(d)}/"`));
+    assert.ok(row, `${d} is listed`);
+    const tags: string[] = JSON.parse(decode(row[1]));
+    assert.deepEqual(tags, postTags(d), d);
+    for (const t of tags) assert.ok(offered.includes(t), `${t} offered`);
+  }
+  // The box starts hidden, so with scripts off a reader sees the whole list and no dead control.
+  assert.match(html, /class="search"[^>]*\shidden/);
 });
 
 test("Posts: header name link, end block, voice fixture", { skip }, () => {
   for (const d of postDirs()) {
     const html = read(`posts/${d}/index.html`);
     assert.match(html, /class="site-name" href="\/"/, d);
-    assert.doesNotMatch(html, /<nav/, d);
     const p = html.indexOf('class="prose"');
     const end = html.indexOf('class="post-end"');
     const home = html.indexOf('href="/"', end);
@@ -102,7 +154,6 @@ test("404: heading and link only", { skip }, () => {
   assert.match(html, /href="\/">Go home<\/a>/);
   const main = html.match(/<main[\s\S]*?<\/main>/)![0];
   assert.equal(main.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), "Page not found Go home");
-  assert.doesNotMatch(html, /\/writing\//);
 });
 
 test("Footer: one paragraph, no links; feed still discoverable", { skip }, () => {
@@ -110,6 +161,8 @@ test("Footer: one paragraph, no links; feed still discoverable", { skip }, () =>
   const footer = html.match(/<footer[\s\S]*?<\/footer>/)![0];
   assert.equal((footer.match(/<p[ >]/g) ?? []).length, 1);
   assert.match(footer, /Text and data CC BY 4\.0 · Code MIT/);
+  // The font's makers ask for a clear credit wherever it is used.
+  assert.match(footer, /Set in iA Writer Quattro/);
   assert.doesNotMatch(footer, /rss\.xml|mailto:|github\.com|x\.com|linkedin|<a /);
   assert.match(html, /<link[^>]+rel="alternate"[^>]+rss/);
   assert.ok(existsSync("dist/rss.xml"));

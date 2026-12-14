@@ -1,0 +1,24 @@
+---
+// A project's Overview tab.
+import Project from "../../layouts/Project.astro";
+import { projects } from "../../projects";
+
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { project: project.slug }, props: { project } }));
+}
+const { project } = Astro.props;
+---
+
+<Project project={project} tab={project.tabs[0]}>
+  {project.about.map((paragraph) => <p>{paragraph}</p>)}
+  {
+    project.code && (
+      <ul class="rows">
+        <li>
+          <span class="label">Code</span>
+          <a href={project.code}>{project.code.replace("https://", "")}</a>
+        </li>
+      </ul>
+    )
+  }
+</Project>

@@ -10,7 +10,7 @@ This post is a fixture. It exists to prove every element renders in light and da
 
 ## A second-level heading
 
-Body text is Source Serif 4 at 18 px on a 1.5 line height. Here is a paragraph with a [link to the Astro docs](https://docs.astro.build/) and a footnote reference[^1]. Paragraphs are separated by one blank line with no indent, and long enough lines should settle near 70 characters per line in the column.
+Body text is iA Writer Quattro at 16 px on a 1.75 line height. Here is a paragraph with a [link to the Astro docs](https://docs.astro.build/) and a footnote reference[^1]. Paragraphs are separated by one blank line with no indent, and long enough lines should settle near 70 characters per line in the column.
 
 voice fixture: not sure.. we start tomorrow... lets go -- ok "done" it's 3-4 hours atleast
 

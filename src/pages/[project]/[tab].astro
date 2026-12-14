@@ -1,0 +1,22 @@
+---
+// Every project tab after Overview. Writing lists the posts tagged with the project's name.
+// A tab with nothing in it yet says so and nothing more.
+import Project from "../../layouts/Project.astro";
+import PostList from "../../components/PostList.astro";
+import { projects } from "../../projects";
+import { getPosts } from "../../lib";
+
+export function getStaticPaths() {
+  return projects.flatMap((project) =>
+    project.tabs
+      .filter((tab) => tab.slug)
+      .map((tab) => ({ params: { project: project.slug, tab: tab.slug }, props: { project, tab } })),
+  );
+}
+const { project, tab } = Astro.props;
+const posts = tab.slug === "writing" ? (await getPosts()).filter((p) => p.data.tags.includes(project.name)) : [];
+---
+
+<Project project={project} tab={tab}>
+  {posts.length > 0 ? <PostList posts={posts} /> : <p class="meta">wip</p>}
+</Project>

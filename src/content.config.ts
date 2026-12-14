@@ -48,6 +48,8 @@ const posts = defineCollection({
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     draft: z.boolean().default(false),
+    // A project's name (see src/projects.ts) or a topic. Search on the Writing page filters by these.
+    tags: z.array(z.string()).default([]),
     // Headline number printed on the OG card, e.g. "18.2%".
     ogNumber: z.string().optional(),
   }),
