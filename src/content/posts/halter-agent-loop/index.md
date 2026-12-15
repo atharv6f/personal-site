@@ -45,7 +45,7 @@ Halter's design has three rings, one inside the next.
 
 - The core is what the harness can't run without: the loop, the model adapters, two tools and the session record.
 - The profile is a small settings file for one model. It names the model, its endpoint, its prices and its reasoning effort.
-- Additions are features such as a sandbox, memory or sub-agents. Each one can be switched off, and switching it off is also how its effect gets measured.
+- Additions are features such as memory, tools from MCP servers, or sub-agents. Each one can be switched off, and switching it off is also how its effect gets measured.
 
 Grading is always done by a separate program, so Halter never marks its own work.
 
@@ -326,7 +326,7 @@ Commands run with the user's own permissions, because the sandbox comes in stage
 
 ## What's next
 
-Stage 2 covers cost, context and the terminal UI. It keeps the start of each request the same from turn to turn, so the cache keeps hitting. It also limits tool output and adds a live cost meter and a full-screen view of a running session. The seven false reports of `completed` are the target of stage 8's outside check, which runs the task's own tests before a session may say it finished.
+Stage 2 covers cost, context and the terminal UI. It limits how much tool output goes into the conversation, without breaking the cache hits the run above depended on. It also adds a live cost meter and a full-screen view of a running session. The seven false reports of `completed` are the target of stage 8's outside check, which runs the task's own tests before a session may say it finished.
 
 ## Read next
 
