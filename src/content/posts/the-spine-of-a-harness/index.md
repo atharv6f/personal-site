@@ -144,6 +144,6 @@ The record also doesn't say which DeepSeek snapshot answered. `deepseek-flash` i
 1. [Establishing Best Practices for Building Rigorous Agentic Benchmarks](https://arxiv.org/abs/2507.02825), the paper behind the nop and oracle checks, with a checklist for spotting broken tasks and graders.
 2. [Harbor](https://github.com/harbor-framework/harbor), the framework that runs agents on Terminal-Bench and other benchmarks in containers.
 3. [Anthropic's OpenAI SDK compatibility page](https://platform.claude.com/docs/en/api/openai-sdk), for exactly what a generic chat completions adapter loses with Claude.
-4. [Halter's experiments folder](https://github.com/halter-harness/halter/tree/main/experiments), which has the plan for this run and the rules every later experiment follows.
+4. [The smoke run's notes](https://github.com/halter-harness/halter/blob/main/experiments/2026-12-15-first-smoke-run/notes.md), with the full task checks and per-trial numbers, and the [experiments folder](https://github.com/halter-harness/halter/tree/main/experiments) with the rules every later experiment follows.
 
 Next up is cost, context and the terminal UI: showing what each turn costs as it happens, and what to do when a conversation outgrows the window.
