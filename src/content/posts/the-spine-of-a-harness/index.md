@@ -64,7 +64,7 @@ Every session writes one JSON Lines file under `~/.halter/sessions`. Line 0 hold
 {"seq":16,"parent":15,"type":"prompt_ended","prompt":1,"reason":"completed"}
 ```
 
-Each `turn_started` line stores a hash of the request that turn sent. The request is built from the record alone, so on resume Halter rebuilds it and checks the hash matches before carrying on. If it doesn't, the record and the code disagree about what the model saw, and resuming would quietly change the conversation.
+Each `turn_started` line stores a hash of the request that turn sent. The request is built from the record alone, so it can be rebuilt later and checked against the hash to prove the record really holds what the model saw. Halter's tests do that check. `halter resume` doesn't yet, so a newer build that lays out requests differently could resume an old session without noticing.
 
 A process can die halfway through writing a line. When Halter reads a record back it treats the last line like this:
 
@@ -104,7 +104,7 @@ A task that failed either check was swapped for the next one the seed gave. Thre
 | mvcc-lsm-compaction | timeout | timeout | The grader compiles C++ and couldn't finish in 900 seconds |
 | distributed-dedup | no reward | no reward | The grader never wrote a reward |
 
-The mvcc grader times out even on untouched work, so a failed attempt would show up as an infrastructure error and drop out of the score, which makes the pass rate look better than it is. production-planning, glycan-ms2-elucidation and bun-sourcemap-leak passed both checks and took the four places.
+The mvcc grader times out even on untouched work, so a failed attempt would show up as an infrastructure error and drop out of the score, which makes the pass rate look better than it is. production-planning, glycan-ms2-elucidation and bun-sourcemap-leak passed both checks and took the three places.
 
 ### The smoke run
 
