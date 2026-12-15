@@ -22,7 +22,7 @@ Claude Code, Codex, OpenCode and Cline are all harnesses. When people compare co
 
 ## Why build another one
 
-Halter's research started from one question: with the model held fixed, what does the harness change? The clearest answer came from [HarnessTax](https://alphaxiv.org/abs/2612.05657), a Berkeley study that ran Claude Code, Codex and Pi across eight models and four benchmarks.
+Halter's research started by asking what a harness changes when the model stays the same. The clearest answer came from [HarnessTax](https://alphaxiv.org/abs/2612.05657), a Berkeley study that ran Claude Code, Codex and Pi across eight models and four benchmarks.
 
 ![Same model, different harness. A cost gap could be detected in 51 of 72 pairs, 37 after correction. A gap in solved tasks in 2 of 72, none after correction.](../../../assets/images/the-spine-of-a-harness/cost-vs-score.png)
 
@@ -67,7 +67,7 @@ Halter's core is written in Rust and ships as one program, `halter`, with nothin
 
 *Start-up and memory with each language's usual libraries loaded. A laptop will give different numbers.*
 
-Launching one shell command took about the same time in every language, 0.8 to 1.7 ms, and that's tiny next to one model call. So the language decides the install, the start-up and the memory, and leaves the score alone. Go came a close second. Rust's costs are real: it's harder to read, builds are slow, and Anthropic has no Rust SDK, so the model adapters are hand-written HTTP.
+Launching one shell command took about the same time in every language, 0.8 to 1.7 ms, and that's tiny next to one model call. So the language decides the install, the start-up and the memory, and leaves the score alone. Go came a close second. Rust is harder to read, its builds are slow, and Anthropic has no Rust SDK, so the model adapters are hand-written HTTP.
 
 Python stays at the edges. A small Python package holds the Harbor adapter and the eval tools, and it starts the `halter` program the way any script would.
 
@@ -109,7 +109,7 @@ A Terminal-Bench task is an instruction, a container to work in, and a set of te
 
 ### A cheap open model for the first runs
 
-The first runs use DeepSeek V4.1 Flash, an open-weight model, on DeepSeek's own API. Cost decided it. [Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) measured about $0.54 a trial for it on Terminal-Bench 4.1. A full gate run is about 780 trials, which comes to roughly $420 on this model and about $11,400 on Claude Fable 5.2, in tokens alone. (Prices this low will probably age badly.)
+The first runs use DeepSeek V4.1 Flash, an open-weight model, on DeepSeek's own API, because it's cheap. [Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) measured about $0.54 a trial for it on Terminal-Bench 4.1. A full gate run is about 780 trials, which comes to roughly $420 on this model and about $11,400 on Claude Fable 5.2, in tokens alone. (Prices this low will probably age badly.)
 
 ## How stage 1 was built
 
@@ -133,7 +133,7 @@ A turn is one pass round the loop. Halter rebuilds the request from the record, 
 
 ![One turn. Halter rebuilds the request from the record and writes turn_started with the request's hash. It sends the whole conversation and the tools to the model, which streams back text and tool calls. Halter writes the assistant message, writes tool_call_started before running each call, runs it, gets the exit code and output, and writes tool_call_finished. This repeats until a reply has no tool call.](../../../assets/images/the-spine-of-a-harness/turn.png)
 
-*The model never runs anything. It asks. Halter writes the intent down before it runs a call, so a crash halfway leaves a trace.*
+*The model never runs anything itself. Halter writes the intent down before it runs a call, so a crash halfway leaves a trace.*
 
 The whole system prompt is eleven lines:
 
@@ -177,7 +177,7 @@ Every session writes one [JSON Lines](https://jsonlines.org/) file under `~/.hal
 
 *A crash can only damage the last line, so that's the only line Halter forgives.*
 
-Here's a trimmed piece of the test fixture, all made up:
+A trimmed piece of the test fixture, all made up, looks like this:
 
 ```json
 {"seq":1,"parent":0,"type":"prompt_started","prompt":1,"text":"make the failing test in tests/test_dates.py pass"}
@@ -228,7 +228,7 @@ The reviews, CI and the macOS test machine found real problems. Every one got a 
 | A killed command's child kept running on macOS | macOS CI | A second kill once bash has exited |
 | Command tests ran past their 3 second limit when the CI disk stalled on syncs | Linux CI | Test scratch folders live in memory |
 
-Finding the macOS kill bug took four pull requests. After the shell tool landed, session tests that stop a running `sleep 30` hung on the macOS machine, about 4 of 6 per run, and never on Linux. Not even on Linux with bash 3.2 built from source, which is the version macOS ships. One theory, that the macOS runner ignored SIGTERM, got tested and was wrong. What worked was making the hanging test report every process still alive. That showed the `sleep 30` alive, adopted by the system, still in the command's group, and holding the output pipe open. On macOS a kill sent to a whole group can miss a child that's being forked at that instant, and bash 3.2 forks its last command where bash 5 replaces itself with it. That's why Halter now sends the group a second kill once bash has exited.
+Finding the macOS kill bug took four pull requests. After the shell tool landed, session tests that stop a running `sleep 30` hung on the macOS machine, about 4 of 6 per run, and never on Linux, even with bash 3.2 built from source, the version macOS ships. One theory, that the macOS runner ignored SIGTERM, got tested and was wrong. What worked was making the hanging test report every process still alive. That showed the `sleep 30` alive, adopted by the system, still in the command's group, and holding the output pipe open. On macOS a kill sent to a whole group can miss a child that's being forked at that instant, and bash 3.2 forks its last command where bash 5 replaces itself with it. That's why Halter now sends the group a second kill once bash has exited.
 
 ## Running it on a benchmark
 
