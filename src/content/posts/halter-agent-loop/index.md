@@ -147,11 +147,15 @@ For now, Halter ships with two tools:
 - `shell` runs a bash command in the project's root folder, in a fresh shell each time. The time limit is 120 seconds by default and an hour at most. Output over 16 KB keeps its first and last 8 KB.
 - `edit` replaces one piece of text that appears exactly once in a file, or creates a new file.
 
-Most of the shell tool's code stops commands. A command can start child processes, and all of them must die on a timeout, on a cancel, or when Halter is killed. A job started with `&` keeps running after its command finishes, so the model can start a server in one call and use it in the next.
+A command can start other programs. A test suite, for example, may start several worker processes. When a command runs past its time limit or is cancelled, Halter has to stop all of them, or they keep running with nothing in charge of them. Most of the shell tool's code does this.
+
+Halter starts each command in its own process group, so one signal reaches the command and everything it started. If Halter itself is killed, it can't send that signal. A small watchdog script, started alongside each command, notices that Halter is gone and stops the group instead.
+
+One kind of process is left running on purpose. A command ending in `&` starts a job in the background, such as a web server, and the model can use that server in its next call.
 
 ![halter starts each command in its own process group: bash, its child processes, and anything started with &. A watchdog, a tiny bash script, holds a pipe from halter that closes if halter dies, and then kills the whole group. bash waits on a pipe until the watchdog has started, so no command runs unwatched. A job started with & is left running once bash exits. On a timeout or cancel, halter sends the group SIGTERM, then SIGKILL two seconds later, and SIGKILL again after bash exits.](../../../assets/images/halter-agent-loop/watchdog.png)
 
-*A process group lets one signal reach the command and everything it started. The watchdog covers the case where Halter dies too fast to clean up.*
+*Each command runs in its own process group, with a watchdog that stops the group if Halter dies.*
 
 ## How Halter is tested
 
