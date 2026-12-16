@@ -125,11 +125,13 @@ Each `turn_started` line also stores a hash of the exact request sent to the mod
 
 `halter resume <ID>` picks a stopped session back up from its record, including one killed halfway through a command.
 
-![Resume after a crash. In the first run Halter writes tool_call_started for a shell command and dies, so nobody knows whether the command finished. halter resume opens the record, takes its lock and cuts a torn last line, finds each call with no result, writes its result as unknown without running it again, and starts the next turn, where the model reads that the result is unknown. The crash test stops Halter just before and just after each line of a sample session and resumes it; every time the session ends the same way and no command runs twice.](../../../assets/images/halter-agent-loop/resume.png)
+![A made-up example of resuming after a crash. Line 4 of the record starts a shell command, python migrate.py, and Halter is killed before any result line, so nobody knows whether the migration finished. halter resume writes line 5, session_resumed, and line 6, tool_call_finished with status unknown, without running the command again. On the next turn the model reads: the harness stopped while this command was running, so it may have run in part or in full. It can then check the database before running anything again.](../../../assets/images/halter-agent-loop/resume.png)
 
 *Halter never guesses whether an interrupted command ran. It tells the model the result is unknown.*
 
 Running the command again could do it twice, and skipping it could lose it. So the model gets an unknown result and can check. An interrupted edit is simpler: the record holds the file's hash before and after the edit, so Halter can tell whether it landed. `halter resume <ID> "<new task>"` also gives a finished session a new task.
+
+Halter's crash test stops it just before and just after each line of a sample session, then resumes it. Every time, the session ends the same way and no command runs twice.
 
 ## The shell and edit tools
 
