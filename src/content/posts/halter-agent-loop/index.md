@@ -70,7 +70,7 @@ Reasoning models need their earlier reasoning sent back. DeepSeek rejects a requ
 
 ## One turn of the loop
 
-A turn is one pass round the loop. Halter builds the request from the session record and sends the conversation to the model. The model answers with text, tool calls or both. Halter runs each call, records the result, and starts the next turn. A reply with no tool call ends the prompt.
+A turn is one pass round the loop. Halter builds the request from the session record and sends the conversation to the model. The model answers with text, tool calls or both. Halter runs each call, records the result, and starts the next turn. When the model replies with text alone and no tool call, Halter takes that text as its final answer and stops work on the task.
 
 ![One turn. Halter rebuilds the request from the record and writes turn_started with the request's hash. It sends the whole conversation and the tools to the model, which streams back text and tool calls. Halter writes the assistant message, writes tool_call_started before running each call, runs it, gets the exit code and output, and writes tool_call_finished. This repeats until a reply has no tool call.](../../../assets/images/halter-agent-loop/turn.png)
 
@@ -92,9 +92,9 @@ When the task is done, reply with a short summary of what you changed and how yo
 it, and call no tool. If you cannot finish, say what stopped you.
 ```
 
-Caps stop a session that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Every prompt ends with one of ten reasons.
+Caps stop a session that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Every task ends with one of ten reasons.
 
-![Every prompt ends with exactly one of ten reasons, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error. Completed only means the model stopped asking for tools.](../../../assets/images/halter-agent-loop/end-reasons.png)
+![Every task ends with exactly one of ten reasons, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error. Completed only means the model stopped asking for tools.](../../../assets/images/halter-agent-loop/end-reasons.png)
 
 *`cost_unknown` stops a session with a cost cap when the server doesn't report token counts.*
 
@@ -104,7 +104,7 @@ Caps stop a session that runs too long. By default `halter run` allows 150 turns
 
 Each session writes one [JSON Lines](https://jsonlines.org/) file under `~/.halter/sessions`, with one event per line. Every request to the model is built from this file, so resume, audits and evaluation all read the same thing. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent.
 
-![The session record is one JSON line per event. Line 0, session_started, holds the build, the profile, the prompt and the tools. Each later line points at its parent. A last line with no newline or that is not JSON is cut off as a torn write. Whole JSON that breaks the format is refused, since a crash can't write that. Another schema version or an unknown field is refused by name.](../../../assets/images/halter-agent-loop/record.png)
+![The session record is one JSON line per event. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Each later line points at its parent. A last line with no newline or that is not JSON is cut off as a torn write. Whole JSON that breaks the format is refused, since a crash can't write that. Another schema version or an unknown field is refused by name.](../../../assets/images/halter-agent-loop/record.png)
 
 *A crash can only damage the last line, so the last line is the only one Halter will cut.*
 
@@ -129,7 +129,7 @@ Each `turn_started` line stores a hash of the request that turn sent. Rebuilding
 
 *Halter never guesses whether an interrupted command ran. It tells the model the result is unknown.*
 
-Running the command again could do it twice, and skipping it could lose it. So the model gets an unknown result and can check. An interrupted edit is simpler: the record holds the file's hash before and after the edit, so Halter can tell whether it landed. `halter resume <ID> "<next prompt>"` also continues a finished session with a new prompt.
+Running the command again could do it twice, and skipping it could lose it. So the model gets an unknown result and can check. An interrupted edit is simpler: the record holds the file's hash before and after the edit, so Halter can tell whether it landed. `halter resume <ID> "<new task>"` also gives a finished session a new task.
 
 ## The shell and edit tools
 
