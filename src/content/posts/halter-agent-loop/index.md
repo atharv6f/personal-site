@@ -54,7 +54,7 @@ Halter's core is written in Rust and ships as one program, `halter`, that needs 
 
 Python is used for evaluation. A small Python package holds the Harbor adapter and the eval tools, and runs `halter` like any other command.
 
-The Rust code is split into three crates. `halter-core` holds the loop, the record and the tools. `halter-models` holds the model adapters, and `halter` is the command-line program. `halter-core` has no HTTP library, so all provider-specific code has to live in `halter-models`.
+The Rust code is split into three crates. `halter-core` holds the loop, the record and the tools. `halter-models` holds the model adapters, which contain all the code for talking to each provider. `halter` is the command-line program.
 
 ## Model adapters
 
@@ -62,7 +62,7 @@ Model providers take requests in one of three formats. Claude uses Anthropic Mes
 
 Some providers offer one format through another, and the bridge loses features. Anthropic's OpenAI-compatible endpoint [has no prompt caching and returns no thinking](https://platform.claude.com/docs/en/api/openai-sdk). DeepSeek's Anthropic-format endpoint ignores cache markers.
 
-![halter-core holds the loop, record and tools and has no HTTP library. It passes plain messages to halter-models, which has an Anthropic Messages adapter for Claude and an OpenAI-compatible adapter for DeepSeek, Kimi, Qwen, vLLM, llama.cpp and routers.](../../../assets/images/halter-agent-loop/adapters.png)
+![halter-core holds the loop, the record and the tools. It passes plain messages to halter-models, which has an Anthropic Messages adapter for Claude and an OpenAI-compatible adapter for DeepSeek, Kimi, Qwen, vLLM, llama.cpp and routers.](../../../assets/images/halter-agent-loop/adapters.png)
 
 *The core passes plain messages. Each adapter turns them into one provider's format, and turns that provider's errors into plain values.*
 
