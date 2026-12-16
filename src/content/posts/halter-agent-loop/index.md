@@ -178,38 +178,42 @@ A passing test only helps if it would fail when the code is wrong. Mutation test
 
 ## What broke and how it was fixed
 
-Each of these fixes came with a test that failed before it.
+Testing found these bugs. Each fix came with a test that failed before the fix and passed after it.
 
 | What went wrong | The fix |
 |---|---|
-| Reading a record silently dropped fields it didn't know | Any unknown field or other format version is refused, by name |
-| An OpenAI-compatible profile could leave out its endpoint, and there's no default | The profile must name `base_url` |
-| A command could read the API key from Halter's own process on Linux | Halter marks its process as not dumpable, so an ordinary command can't read it. A command running as root still can |
-| Tokens from a failed or cut-off model call weren't counted, so the cost cap could be passed | Every attempt's tokens count, and `cost_unknown` stops a capped session that can't be counted |
-| A command could start a moment before its watchdog | bash waits on a pipe until the watchdog is up |
-| macOS tests timed out at random | Shell processes start one at a time, so one test's process can't inherit another's pipe |
-| A killed command's child kept running on macOS | A second kill once bash has exited |
-| Command tests ran past their 3 second limit when the disk stalled on syncs | Test scratch folders live in memory |
+| Halter read a record from another version and silently ignored fields it didn't know | It refuses such a record and names the unknown field |
+| A profile for an OpenAI-compatible server could leave out the server's address, and Halter has no default | The profile must give the address, as `base_url` |
+| On Linux, a command could read the API key out of Halter's memory | Halter tells Linux to stop other processes reading its memory. A command running as root can still read it |
+| Tokens from a model call that failed or was cut off weren't counted, so a session could spend past its cost cap | Every attempt's tokens count, and a session with a cost cap stops if the server doesn't report tokens |
+| A command could start a moment before its watchdog, and run unwatched if Halter died then | The command waits until its watchdog has started |
+| Tests on macOS timed out at random | Halter starts shell processes one at a time, so one can't keep a copy of another's output open |
+| On macOS, a program started by a killed command could keep running | Halter sends a second kill once bash has exited |
+| Tests that run real commands passed their 3-second limit when the test machine's disk was slow | Those tests keep their scratch folders in memory |
 
-The macOS kill bug was the hardest to find. On macOS, about 4 of the 6 session tests that stop a running `sleep 30` hung in every run. They never hung on Linux, even with the bash 3.2 that macOS ships. A test ruled out the idea that the machine ignored SIGTERM. Making each hanging test list every live process found the cause. The `sleep 30` was still running, adopted by the system, still in the command's group, and holding the output pipe open. On macOS, a kill sent to a group can miss a child that is being forked at that instant. bash 3.2 forks its last command, where bash 5 replaces itself with it. Halter sends the group a second kill once bash has exited.
+The macOS kill bug was the hardest to find. About 4 of the 6 tests that stop a running `sleep 30` hung in every run on macOS, and never on Linux, even with the old bash 3.2 that macOS ships. A test ruled out the first guess, that macOS ignored Halter's stop signal. Then each hanging test was made to list every process still alive. The list showed that `sleep 30` was still running, still in the command's process group, and still holding open the pipe Halter reads output from, so Halter kept waiting.
+
+The kill had missed it. On macOS, a signal sent to a process group can miss a process that is being started at that same moment. bash 3.2 starts the last program of a command as a new process, while newer bash turns itself into that program, so only bash 3.2 ran into this. The fix sends the group a second kill once bash has exited, which catches anything the first one missed.
 
 ## Running Halter on Terminal-Bench
 
-A Terminal-Bench task is an instruction, a container and a set of tests that run after the agent stops and score it 1 or 0. [Harbor](https://github.com/harbor-framework/harbor) starts the containers, runs an agent in each, and collects the scores. An agent plugs in through a small Python adapter, about 300 lines for Halter.
+Terminal-Bench is a benchmark of tasks done in a terminal. Each task is an instruction, a container to work in, and a set of tests that run after the agent stops and score the work 1 or 0. [Harbor](https://github.com/harbor-framework/harbor) is the program that runs it: it starts the containers, runs an agent in each, and collects the scores. One attempt by an agent at one task is called a trial.
 
-![Harbor, on the host, starts the task's container and runs the adapter. The adapter uploads a static Linux halter, CA certificates and the profile into /installed-agent, and runs halter with the task's instruction on stdin. halter writes its session record under /logs/agent, and the adapter reads tokens, cost and the end reason back. The task's own tests run after halter stops and write a reward of 1 or 0. On Harbor's timeout the adapter sends SIGTERM, so the record closes as cancelled.](../../../assets/images/halter-agent-loop/harbor.png)
+### Connecting Halter to Harbor
 
-*`halter` is built as a static Linux program, so it runs in any task's container without installing anything.*
+An agent plugs into Harbor through an adapter, a small Python program. Halter's adapter copies three files into the task's container: the `halter` program, the profile, and the security certificates Halter needs to reach the model's API over HTTPS. `halter` is built so it runs in any Linux container without installing anything. The adapter then starts Halter with the task's instruction.
 
-The adapter uploads the `halter` binary, the profile and a set of CA certificates, which Halter needs for HTTPS and a bare container may lack. The task's instruction goes in on stdin. Halter's end reasons map onto Harbor's error types, so a provider outage stays out of the score and a turn cap is graded. Tokens and cost flow from the record into Harbor's results.
+![Harbor starts the task's container, copies Halter in and starts it. Inside the container, Halter reads the task's instruction and calls the model, writing the session record as it works; Harbor reads tokens and cost back from the record. After Halter stops, Harbor runs the task's tests, which score the work 1 or 0.](../../../assets/images/halter-agent-loop/harbor.png)
 
-The runs used DeepSeek V4.1 Flash, an open-weight model, through DeepSeek's API. [Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) measured $0.54 a trial for it on Terminal-Bench 4.1.
+*Harbor runs the task. Halter only does the work in between.*
 
-Ten tasks were drawn from Terminal-Bench 4.1.0 with a fixed seed before any run, skipping tasks that need a GPU, so the list couldn't be picked to suit the results.
+Harbor files each trial as either scored or an infrastructure error, which is left out of the average. The adapter files a provider outage as an infrastructure error and a task that ran out of turns as a scored failure. If Harbor's time limit runs out, the adapter stops Halter and the record closes as `cancelled`. Tokens and cost come from the record.
 
-### Checking the tasks
+### Choosing and checking the tasks
 
-A task's score means nothing if the grader passes a run that did nothing, or if the task can't be solved as graded. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) covers both. Harbor has built-in agents that test for both without calling a model.
+Ten tasks were drawn at random from Terminal-Bench 4.1.0, with a fixed seed and before any run, skipping tasks that need a GPU.
+
+A task's score means nothing if its tests pass work that did nothing, or if the task can't be solved as the tests grade it. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) covers both problems, and Harbor has built-in agents that check for them without calling a model. The nop agent does nothing, so it must score 0. The oracle agent runs the task's reference solution, so it must score 1. A task that fails either check is swapped for the next one the seed gives.
 
 ![Two checks on every task before any model call. The nop agent does nothing and must score 0; if it passes, the grader rewards no work. The oracle agent runs the task's own solution and must score 1; if it fails, the task can't be solved as graded. Fourteen tasks were drawn with a fixed seed until ten passed both. Four failed a check and were swapped: interleaved-vigenere, layout-config-recreation, mvcc-lsm-compaction and distributed-dedup.](../../../assets/images/halter-agent-loop/task-checks.png)
 
@@ -224,13 +228,15 @@ Three of the first ten failed a check, and so did the first replacement:
 | mvcc-lsm-compaction | timeout | timeout | The grader compiles C++ and couldn't finish in 900 seconds |
 | distributed-dedup | no reward | no reward | The grader never wrote a reward |
 
-The mvcc grader times out even on untouched work. A failed attempt there would be filed as an infrastructure error and dropped from the average, and the pass rate would look better than it is.
+mvcc-lsm-compaction's tests time out even when the work is untouched. Harbor would have filed every failed attempt there as an infrastructure error and dropped it from the average, so the pass rate would have looked better than it was.
 
 ### The smoke run
 
 A smoke run checks that the pipeline works before anything is measured. Harbor's hello-world task came first: solved in 24 seconds with 2,961 input and 485 output tokens, for $0.0009.
 
-The ten-task run allowed one try per task, two trials at a time, and at most an hour and $2 per task. It passed if every trial ended with one of Halter's end reasons, every record line fit the schema, and Harbor showed tokens and cost for every trial. Solved tasks were recorded and left out of the pass rule, because ten tries can't measure them.
+The run used DeepSeek V4.1 Flash, an open-weight model, through DeepSeek's API. [Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) measured it at $0.54 per trial on Terminal-Bench 4.1. The run gave each of the ten tasks one trial, ran two at a time, and allowed at most an hour and $2 per trial.
+
+The run would pass if every trial ended with one of Halter's end reasons, every record line had the expected format, and Harbor showed tokens and cost for every trial. How many tasks were solved didn't count toward passing, because ten trials can't measure that.
 
 The run passed in 1 hour 10 minutes with no errors.
 
@@ -238,7 +244,7 @@ The run passed in 1 hour 10 minutes with no errors.
 
 *2 tasks solved, 7 that said they were done and weren't, and 1 that ran out of turns.*
 
-| Task | Solved | Halter's end | Input tokens | Output tokens | Cost at peak prices |
+| Task | Solved | How it ended | Input tokens | Output tokens | Cost at peak prices |
 |---|---|---|---|---|---|
 | atrx-vep-crispr | yes | completed | 4.18 M | 131 k | $0.200 |
 | bun-sourcemap-leak | no | completed | 0.20 M | 30 k | $0.040 |
@@ -271,43 +277,43 @@ Prompt caching keeps this affordable. The provider keeps the start of a recent r
 
 ![Cost of the whole smoke run: $20.61 with no cache at all, $1.86 with the cache at peak prices, and $0.93 billed because the run fell in off-peak hours.](../../../assets/images/halter-agent-loop/cost.png)
 
-*Without the cache, the same run would have cost eleven times as much.*
+*Without the cache, the same run would have cost about 11 times as much.*
 
 ### What the run can't show
 
-Two solved tasks out of ten, on one try each, say little about how good Halter is.
+Two solved tasks out of ten, on one trial each, say little about how good Halter is. A 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval), a standard range for a pass rate measured on few trials, runs from about 6% to 51%.
 
 ![2 of 10 solved is 20%, with a 95% Wilson interval from about 6% to 51%.](../../../assets/images/halter-agent-loop/interval.png)
 
-*With ten tries, a true solve rate anywhere from about 6% to 51% could easily give 2 of 10.*
+*With ten trials, a true solve rate anywhere from about 6% to 51% could easily give 2 of 10.*
 
-That range is a 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval). The run does show that the pipeline works, that every record closed cleanly, and what a session costs.
+The run does show that the pipeline works, that every record closed cleanly, and what a session costs.
 
-The record also doesn't say which DeepSeek snapshot answered. `deepseek-flash` is an alias that moves to each new snapshot, so a later run may get a different model under the same name. Comparing two versions of Halter will need both to call the same dated snapshot.
+The record also doesn't say which version of the model answered. DeepSeek points the name `deepseek-flash` at its newest version, so a later run may get a different model under the same name. Comparing two versions of Halter will need both to call the same dated model version.
 
 ## Measuring a change
 
 Run the same agent twice on the same tasks and the score moves, because models are random and some tasks are flaky. Halter keeps a change only when it beats that noise:
 
-- Run the old and new versions on the same model and the same held-out tasks.
-- Average the tries on each task and take new − old for each task. Comparing each task with itself cancels out how hard it is.
+- Run the old and new versions on the same model and the same tasks, none of which were used while making the change.
+- Average the trials on each task and take new − old for each task. Comparing each task with itself cancels out how hard it is.
 - Compute a 90% interval around the average difference. Keep the change only when the whole interval is above zero.
 
 ![Three made-up results. Kept: the 90% interval of new minus old lies wholly above zero. Not proven: the interval crosses zero. Not proven: the old version run against itself, which should come back this way.](../../../assets/images/halter-agent-loop/gate.png)
 
 *Made-up results. Before any real comparison, the old version runs against itself and should come back not proven.*
 
-A simulation run for Halter shows how often this rule decides correctly. It used the paired standard error from Evan Miller's [Adding Error Bars to Evals](https://arxiv.org/html/2411.00640v1). With 130 tasks at 3 tries each, the rule kept a real 5-point gain 46% of the time and a real 10-point gain 92% of the time. It kept a change that does nothing 5% of the time.
+A simulation shows how often this rule decides correctly. It makes up results for changes whose true effect is known, adds noise using the error formula from Evan Miller's [Adding Error Bars to Evals](https://arxiv.org/html/2411.00640v1), and applies the rule. With 130 tasks at 3 trials each, the rule kept a real 5-point gain 46% of the time and a real 10-point gain 92% of the time. It kept a change that does nothing 5% of the time.
 
 One comparison of that size is 130 × 3 × 2 = 780 trials. At the Vals price that is about $420 on DeepSeek V4.1 Flash, and about $11,400 on Claude Fable 5.2, in tokens alone.
 
 ## What it doesn't do yet
 
-Halter has no sandbox, so commands run with the user's own permissions. There is no terminal UI, no live cost meter and no Responses API adapter. Nothing limits how much one tool result adds to the conversation, and nothing checks the model's work before it reports `completed`. `halter resume` doesn't check the stored request hashes, and the record doesn't name the model snapshot that answered. The paired comparison above is designed and not yet built.
+Halter has no sandbox, so commands run with the user's own permissions. There is no terminal UI, no live cost meter and no Responses API adapter. Nothing limits how much one command's output adds to the conversation. `halter resume` doesn't check the stored request hashes. The paired comparison above is designed and not yet built.
 
 ## What's next
 
-Next come the paired comparison, a limit on tool output that keeps the cache hits, a live cost meter and a terminal view of a running session. After those comes a check that runs the task's own tests before a session may report `completed`.
+Next come the paired comparison, a limit on command output that doesn't break caching, a live cost meter and a terminal view of a running session. After those comes a check that runs the task's own tests before a session may report `completed`.
 
 ## Read next
 
