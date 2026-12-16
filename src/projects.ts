@@ -49,31 +49,31 @@ export const projects: Project[] = [
     points: [
       {
         title: "Tuned for open models.",
-        text: "Each open-weight model gets a setup that has been tested with it. On the same open model, switching harness changes 29 of every 100 task results.",
+        text: "Each open-weight model will get a setup that has been tested with it. On the same open model, switching harness changes 29 of every 100 task results.",
         source: leaderboardReport,
       },
       {
         title: "Fast on your machine.",
-        text: "It starts quickly on a local model. Claude Code sends a local model about 25,000 tokens before the task, and one test waited 336.6 seconds for the first word.",
+        text: "It will start quickly on a local model. Claude Code sends a local model about 25,000 tokens before the task, and one test waited 336.6 seconds for the first word.",
         source: "https://dev.to/mfolsom/the-ghost-in-the-cli-why-claude-code-kills-local-inference-dfc",
       },
       {
         title: "Same result twice.",
-        text: "It publishes how often a task ends the same way when it runs again. The top harnesses solve only a third of tasks on all three tries.",
+        text: "It will publish how often a task ends the same way when it runs again. The top harnesses solve only a third of tasks on all three tries.",
         source: leaderboardReport,
       },
       {
         title: "Cost you can see.",
-        text: "It shows what each step costs as it runs. On the same models, a solved task costs anywhere from $0.29 to $3.35 depending on the harness.",
+        text: "It will show what each step costs as it runs. On the same models, a solved task costs anywhere from $0.29 to $3.35 depending on the harness.",
         source: leaderboardReport,
       },
       {
         title: "Sandboxed commands.",
-        text: "Commands run in a sandbox, so a bad command can't harm the rest of your machine.",
+        text: "Commands will run in a sandbox, so a bad command can't harm the rest of your machine.",
       },
       {
         title: "Private by default.",
-        text: "The model never sees your keys, and nothing leaves your machine except the calls to the model you chose.",
+        text: "The model will never see your keys, and nothing will leave your machine except the calls to the model you chose.",
       },
     ],
     closing:
