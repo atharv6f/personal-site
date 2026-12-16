@@ -76,7 +76,7 @@ A turn is one pass round the loop. Halter builds the request from the session re
 
 *The model never runs anything. Halter records each call before running it, so a crash leaves a trace.*
 
-The system prompt is eleven lines:
+This is Halter's whole system prompt:
 
 ```text
 You are Halter, a coding agent working in a terminal.
