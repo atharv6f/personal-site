@@ -263,7 +263,7 @@ The run passed in 1 hour 10 minutes with no errors.
 | vllm-deepseek-streaming | no | completed | 2.57 M | 22 k | $0.067 |
 | wal-recovery-ordering | no | completed | 1.32 M | 57 k | $0.082 |
 
-Seven trials ended `completed` and scored 0. In each, the model decided it was done and nothing checked its work. The system prompt asks the model to run the tests after a change, and nothing makes sure it does.
+In seven trials the model said it was done, but the task's tests scored its work 0. The system prompt tells the model to run the project's tests after each change. Halter doesn't check that it did: it ends the task as soon as the model replies without a tool call.
 
 ### What the run cost
 
