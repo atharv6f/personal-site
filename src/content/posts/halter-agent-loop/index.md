@@ -138,7 +138,7 @@ Next, Halter reads the last turn in the record to find where the task stopped:
 
 Then Halter rebuilds the conversation from the record, the same way it builds every request, and starts the next turn. The model sees everything it saw before the crash, plus the results resume wrote. `halter resume <ID> "<new task>"` also gives a finished session a new task.
 
-Halter's crash test stops it just before and just after each line of a sample session, then resumes it. Every time, the session ends the same way and no command runs twice.
+A crash test in Halter checks that resume behaves this way. It stops Halter just before and just after writing each line of a sample session, then resumes it. Every time, the session ends the same way and no command runs twice.
 
 ## The shell and edit tools
 
