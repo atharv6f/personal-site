@@ -297,15 +297,15 @@ Prompt caching keeps this affordable. The provider keeps the start of a recent r
 
 ### What the run can't show
 
-Two solved tasks out of ten, on one trial each, say little about how good Halter is. A 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval), a standard range for a pass rate measured on few trials, runs from about 6% to 51%.
+The run can't say how good Halter is. Ten tasks with one trial each is a small sample, and a solve rate measured on so few trials can be far from the true one.
+
+A confidence interval is the range of true solve rates that fit a result. For 2 solved out of 10, the 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval) runs from about 6% to 51%. A harness that solves 6% of tasks and one that solves half of them could both score 2 of 10.
 
 ![2 of 10 solved is 20%, with a 95% Wilson interval from about 6% to 51%.](../../../assets/images/halter-agent-loop/interval.png)
 
-*With ten trials, a true solve rate anywhere from about 6% to 51% could easily give 2 of 10.*
+*The dot is the measured 20%. The line is the range of true solve rates that fit it.*
 
-The run does show that the pipeline works, that every record closed cleanly, and what a session costs.
-
-The record also doesn't say which version of the model answered. DeepSeek points the name `deepseek-flash` at its newest version, so a later run may get a different model under the same name. Comparing two versions of Halter will need both to call the same dated model version.
+The run also can't be repeated exactly. The record doesn't say which version of the model answered, and DeepSeek points the name `deepseek-flash` at its newest version. A later run may get a different model under the same name, so comparing two versions of Halter will need both to call the same dated model version.
 
 ## Measuring a change
 
