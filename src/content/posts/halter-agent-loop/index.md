@@ -96,6 +96,16 @@ it, and call no tool. If you cannot finish, say what stopped you.
 
 The last paragraph of the system prompt sets the normal ending. When the model replies with text alone and no tool call, Halter takes that text as its final answer and stops work on the task.
 
+A reasoning model writes its reasoning at the start of the same reply, before any text or tool call. Halter waits for the whole reply and then looks at how it ended:
+
+- If the reply ended normally and holds no tool call, the task ends as `completed`.
+- If it holds tool calls, Halter runs them and starts the next turn.
+- If it was cut off at the output limit or by a full context window, or the model refused, the task ends with that reason. None of its tool calls run.
+
+![One reply in the order it streams: reasoning, the fix looks right; text, Done.; tool calls, none; ended normally. Halter checks the whole reply. No tool call and ended normally: the task ends as completed. Has tool calls: run them and start the next turn. Cut off, or the model refused: the task ends with that reason.](../../../assets/images/halter-agent-loop/reply-check.png)
+
+*A made-up reply that reasons "the fix looks right", writes "Done." and calls no tool. The task ends as completed, though no test ran.*
+
 Caps stop a task that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Halter records why each task ended:
 
 ![Every task ends with exactly one reason, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error.](../../../assets/images/halter-agent-loop/end-reasons.png)
