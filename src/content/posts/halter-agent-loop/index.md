@@ -6,8 +6,6 @@ draft: false
 tags: ["Halter", "agent loop", "evals"]
 ---
 
-[Halter](https://github.com/halter-harness/halter) is an open-source agent harness written in Rust.
-
 ## What a harness is
 
 A language model only produces text. A harness is the program around it that turns that text into work. It chooses what the model sees, runs the actions the model asks for, records what happened, and decides when to stop.
