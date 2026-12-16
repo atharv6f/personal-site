@@ -112,6 +112,26 @@ test("Projects: each has its tabs, and a tab with no content says only wip", { s
   }
 });
 
+test("Projects: the Overview shows each titled point with its source, the closing line and the code link", { skip }, () => {
+  for (const project of projects) {
+    const html = read(`${project.slug}/index.html`);
+    const main = decode(html.match(/<main[\s\S]*?<\/main>/)![0]);
+    for (const point of project.points ?? []) {
+      const item = main.match(new RegExp(`<li><strong>${escapeRe(point.title)}</strong>([\\s\\S]*?)</li>`));
+      assert.ok(item, `${project.slug}: ${point.title}`);
+      assert.ok(item[1].includes(point.text), `${project.slug}: ${point.title} text`);
+      if (point.source) assert.ok(item[1].includes(`<a href="${point.source}">source</a>`), `${point.title} source`);
+      else assert.doesNotMatch(item[1], /<a /, `${point.title} has no source`);
+    }
+    if (project.closing) assert.ok(main.includes(`<p>${project.closing}</p>`), `${project.slug} closing`);
+    if (project.code) {
+      const link = main.match(/<p class="code-link">[\s\S]*?<\/p>/)![0];
+      assert.match(link, new RegExp(`href="${escapeRe(project.code)}"`));
+      assert.match(link, /<svg[^>]*aria-hidden="true"[\s\S]*<path d="M12 \.297/, "GitHub mark");
+    }
+  }
+});
+
 test("Projects: the posts tab is one of the project's tabs", () => {
   for (const project of projects) assert.ok(project.tabs.includes(project.postsTab), project.slug);
 });

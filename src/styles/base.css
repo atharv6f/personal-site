@@ -330,3 +330,17 @@ body > footer p {
     scroll-behavior: auto !important;
   }
 }
+
+/* A project's Overview: titled bullets, then its code link with the GitHub mark. */
+.points {
+  margin: 0 0 var(--u);
+  padding-left: 1.25rem;
+}
+.points li {
+  margin: 0 0 calc(0.5 * var(--u));
+}
+.code-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
