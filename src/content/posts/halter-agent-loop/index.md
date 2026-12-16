@@ -142,7 +142,7 @@ A crash test in Halter checks that resume behaves this way. It stops Halter just
 
 ## The shell and edit tools
 
-The model has two tools.
+For now, Halter ships with two tools:
 
 - `shell` runs a bash command in the project's root folder, in a fresh shell each time. The time limit is 120 seconds by default and an hour at most. Output over 16 KB keeps its first and last 8 KB.
 - `edit` replaces one piece of text that appears exactly once in a file, or creates a new file.
