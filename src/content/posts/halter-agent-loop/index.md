@@ -127,7 +127,7 @@ A trimmed piece of a made-up test session:
 {"seq":16,"parent":15,"type":"prompt_ended","prompt":1,"reason":"completed"}
 ```
 
-Each `turn_started` line also stores a hash of the exact request sent to the model on that turn. Rebuilding that request from the record gives the same hash, which shows the record holds everything the model saw.
+Each `turn_started` line also stores a hash of the exact request sent to the model on that turn. Halter's tests rebuild each request from the record and check that the hash matches, which shows the record holds everything the model saw.
 
 ## Resuming after a crash
 
@@ -310,8 +310,8 @@ Prompt caching keeps this affordable. The provider keeps the start of a recent r
 | What the run showed | What it means for Halter |
 |---|---|
 | 7 of the 8 failed trials stopped without passing the task's tests | Before a task can end as `completed`, Halter needs to run the task's tests and send any failures back to the model |
-| One trial that ran out of turns used more than half of the input tokens | Long sessions cost the most, so each command's output needs a limit on how much it adds to the conversation |
-| The cache cut the cost about 11 times | Anything that trims the conversation has to leave the start of each request unchanged, or the cache stops working |
+| One trial that ran out of turns used more than half of the input tokens | Long sessions cost the most, so Halter needs to clear old command results once the conversation grows large |
+| The cache cut the cost about 11 times | Clearing changes each request from the cut onward, so the cache misses once, and each clearing has to free enough to pay that back |
 | 4 of the 14 drawn tasks had broken tests or reference solutions | Every task set gets the nop and oracle checks before any score from it counts |
 | The record doesn't say which model version answered | DeepSeek points `deepseek-flash` at its newest version, so a comparison has to name a dated version |
 | 2 of 10 fits any true solve rate from 6% to 51% | A change needs many more trials, compared task by task, before it can be called better |
@@ -328,17 +328,17 @@ Each change in that table has to show that it helps, and ten trials can't show t
 
 *Made-up results. Before any real comparison, the old version runs against itself and should come back not proven.*
 
-A simulation shows how often this rule decides correctly. It makes up results for changes whose true effect is known, adds noise using the error formula from Evan Miller's [Adding Error Bars to Evals](https://arxiv.org/html/2411.00640v1), and applies the rule. With 130 tasks at 3 trials each, the rule kept a real 5-point gain 46% of the time and a real 10-point gain 92% of the time. It kept a change that does nothing 5% of the time.
+A simulation shows how often this rule decides correctly. It makes up trial results for changes whose true effect is known and applies the rule to each. The rule's interval uses the paired standard error from Evan Miller's [Adding Error Bars to Evals](https://arxiv.org/html/2411.00640v1). With 130 tasks at 3 trials each, the rule kept a real 5-point gain 46% of the time and a real 10-point gain 92% of the time. It kept a change that does nothing 5% of the time.
 
 One comparison of that size is 130 × 3 × 2 = 780 trials. At the Vals price that is about $420 on DeepSeek V4.1 Flash, and about $11,400 on Claude Fable 5.2, in tokens alone.
 
 ## What it doesn't do yet
 
-Halter has no sandbox, so commands run with the user's own permissions. There is no terminal UI, no live cost meter and no Responses API adapter. `halter resume` doesn't check the stored request hashes. The paired comparison above is designed and not yet built.
+Halter has no sandbox, so commands run with the user's own permissions. There is no terminal UI and no Responses API adapter. `halter resume` doesn't check the stored request hashes. The paired comparison above is designed and not yet built.
 
 ## What's next
 
-Next come the paired comparison, the limit on command output, a live cost meter and a terminal view of a running session. The check that runs a task's tests before it can end as `completed` comes after those.
+Next come the paired comparison, clearing old command results from a long conversation, and a terminal view of a running session. The check that runs a task's tests before it can end as `completed` comes after those.
 
 ## Read next
 
