@@ -104,7 +104,7 @@ Caps stop a task that runs too long. By default `halter run` allows 150 turns an
 
 ## The session record
 
-Halter writes each session to its own file under `~/.halter/sessions`. The file uses the [JSON Lines](https://jsonlines.org/) format: every line is a separate JSON object, and each one records a single event, such as a model reply or a command starting. Every request to the model is built from this file, so resume, audits and evaluation all read the same thing. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent.
+Halter writes each session to its own file under `~/.halter/sessions`. The file uses the [JSON Lines](https://jsonlines.org/) format: every line is a separate JSON object, and each one records a single event, such as a model reply or a command starting. Every request to the model is built from this file. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent.
 
 A trimmed piece of a made-up test session:
 
@@ -150,7 +150,7 @@ For now, Halter ships with two tools. `shell` runs commands, and `edit` changes 
 
 ### The shell tool
 
-`shell` runs one bash command in the project's root folder and returns its exit code and output. Each call gets a fresh shell, so a `cd` in one call doesn't carry over to the next. A command gets 120 seconds by default and an hour at most. When the output is over 16 KB, the model gets the first 8 KB and the last 8 KB.
+`shell` runs one bash command in the project's root folder and returns its exit code and output. Each call gets a fresh shell. A command gets 120 seconds by default and an hour at most. When the output is over 16 KB, the model gets the first 8 KB and the last 8 KB.
 
 ### Stopping a command
 
