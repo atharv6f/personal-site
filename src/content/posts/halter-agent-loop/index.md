@@ -70,13 +70,13 @@ Reasoning models need their earlier reasoning sent back. DeepSeek rejects a requ
 
 ## One turn of the loop
 
-A turn is one pass round the loop. Halter builds the request from the session record and sends the conversation to the model. The model answers with text, tool calls or both. Halter runs each call, records the result, and starts the next turn. When the model replies with text alone and no tool call, Halter takes that text as its final answer and stops work on the task.
+A turn is one pass round the loop. Halter builds the request from the session record and sends the conversation to the model. The model answers with text, tool calls or both. Halter runs each call, records the result, and starts the next turn.
 
 ![One turn. Halter rebuilds the request from the record and writes turn_started with the request's hash. It sends the whole conversation and the tools to the model, which streams back text and tool calls. Halter writes the assistant message, writes tool_call_started before running each call, runs it, gets the exit code and output, and writes tool_call_finished. This repeats until a reply has no tool call.](../../../assets/images/halter-agent-loop/turn.png)
 
 *The model never runs anything. Halter records each call before running it, so a crash leaves a trace.*
 
-This is Halter's whole system prompt:
+Every request starts with the same system prompt. It tells the model what its tools do and how to finish. This is all of it:
 
 ```text
 You are Halter, a coding agent working in a terminal.
@@ -92,11 +92,15 @@ When the task is done, reply with a short summary of what you changed and how yo
 it, and call no tool. If you cannot finish, say what stopped you.
 ```
 
-Caps stop a session that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Halter records why each task ended:
+## How a task ends
+
+The last paragraph of the system prompt sets the normal ending. When the model replies with text alone and no tool call, Halter takes that text as its final answer and stops work on the task.
+
+Caps stop a task that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Halter records why each task ended:
 
 ![Every task ends with exactly one reason, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error.](../../../assets/images/halter-agent-loop/end-reasons.png)
 
-*`cost_unknown` stops a session with a cost cap when the server doesn't report token counts.*
+*`cost_unknown` stops a task with a cost cap when the server doesn't report token counts.*
 
 ## The session record
 
