@@ -240,21 +240,17 @@ Three of the first ten failed a check, and so did the first replacement:
 
 mvcc-lsm-compaction's tests time out even when the work is untouched. Harbor would have filed every failed attempt there as an infrastructure error and dropped it from the average, so the pass rate would have looked better than it was.
 
-### The smoke run
+## How Halter did on ten tasks
 
-A smoke run checks that the pipeline works before anything is measured. Harbor's hello-world task came first: solved in 24 seconds with 2,961 input and 485 output tokens, for $0.0009.
+This first run was a smoke run: a small run that checks the pipeline works before anything is measured. Harbor's hello-world task came first and was solved in 24 seconds with 2,961 input and 485 output tokens, for $0.0009.
 
-The run used DeepSeek V4.1 Flash, an open-weight model, through DeepSeek's API. [Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) measured it at $0.54 per trial on Terminal-Bench 4.1. The run gave each of the ten tasks one trial, ran two at a time, and allowed at most an hour and $2 per trial.
-
-The run checked that each part of the pipeline worked. It passed if every trial met these conditions:
+The run used DeepSeek V4.1 Flash, an open-weight model, through DeepSeek's API. Each of the ten tasks got one trial, with two trials running at a time and at most an hour and $2 per trial. It passed if every trial met these conditions:
 
 - The trial ended with one of the end reasons Halter records, so it didn't crash or hang.
 - Every line of its session record had the expected format.
 - Harbor read its tokens and cost back from the record.
 
-The number of tasks solved wasn't part of the pass, because ten trials are too few to measure it.
-
-The run passed in 1 hour 10 minutes with no errors.
+The number of tasks solved wasn't part of the pass, because ten trials are too few to measure it. The run passed in 1 hour 10 minutes with no errors, and Halter solved 2 of the 10 tasks.
 
 ![The ten trials of the smoke run. Solved: atrx-vep-crispr and production-planning. Said it was done but scored 0: seven tasks. Hit the 150-turn cap and scored 0: pretrain-shard-corruption.](../../../assets/images/halter-agent-loop/smoke-outcomes.png)
 
@@ -273,17 +269,31 @@ The run passed in 1 hour 10 minutes with no errors.
 | vllm-deepseek-streaming | no | completed | 2.57 M | 22 k | $0.067 |
 | wal-recovery-ordering | no | completed | 1.32 M | 57 k | $0.082 |
 
-In seven trials the model said it was done, but the task's tests scored its work 0. The system prompt tells the model to run the project's tests after each change. Halter doesn't check that it did: it ends the task as soon as the model replies without a tool call.
+### Compared with the same model in another harness
 
-### What the run cost
+[Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) ran the same model on all of Terminal-Bench 4.1 with Mini-SWE-agent, a minimal harness that gives the model one bash tool. It scored 30.3%, at $0.54 per trial.
 
-The run used 64.4 million input tokens and 1.06 million output tokens. The profile prices tokens at DeepSeek's peak rates so the cost cap never under-counts, and at those rates the run came to $1.86. DeepSeek billed $0.93 because the run fell in off-peak hours.
+Ten trials give a wide range. A confidence interval is the range of true solve rates that fit a result. For 2 solved out of 10, the 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval) runs from about 6% to 51%. Mini-SWE-agent's 30.3% sits inside that range, so this run can't tell whether Halter does better or worse with this model.
+
+![Share of tasks solved with DeepSeek V4.1 Flash on Terminal-Bench 4.1. Halter solved 2 of 10, or 20%, with a 95% Wilson interval from about 6% to 51%. Mini-SWE-agent scored 30.3% on all tasks, measured by Vals, which falls inside Halter's interval.](../../../assets/images/halter-agent-loop/interval.png)
+
+*Any true solve rate on the green line fits Halter's 2 of 10, including Mini-SWE-agent's 30.3%.*
+
+## Where Halter failed
+
+Halter failed 8 of the 10 tasks. Seven of those trials ended `completed`: the model said it was done, and the task's tests then scored its work 0. The system prompt tells the model to run the project's tests after each change. Halter doesn't check that it did. As [How a task ends](#how-a-task-ends) shows, it ends the task as soon as a reply holds no tool call.
+
+The eighth, pretrain-shard-corruption, used all 150 turns without finishing. It took 37.1 million input tokens, more than the other nine trials together.
 
 ![Input tokens per trial, in millions: pretrain-shard-corruption 37.10, glycan-ms2-elucidation 5.74, ontology-kg-querying 5.74, risk-scorer-replay 5.19, atrx-vep-crispr 4.18, vllm-deepseek-streaming 2.57, production-planning 1.51, wal-recovery-ordering 1.32, gsea-proteomics 0.88, bun-sourcemap-leak 0.20.](../../../assets/images/halter-agent-loop/smoke-tokens.png)
 
-*One task used more input than the other nine together.*
+*The trial that ran out of turns used more input than the other nine together.*
 
-pretrain-shard-corruption hit the 150-turn cap and used 37.1 million input tokens, about 250 thousand a turn. Input grows that fast because every turn resends the conversation so far.
+## What the run cost
+
+The run used 64.4 million input tokens and 1.06 million output tokens. The profile prices tokens at DeepSeek's peak rates so the cost cap never under-counts, and at those rates the run came to $1.86. DeepSeek billed $0.93 because the run fell in off-peak hours.
+
+The trial that ran out of turns averaged about 250 thousand input tokens a turn. Input grows that fast because every turn resends the conversation so far.
 
 ![An illustration with made-up sizes. Each turn sends the whole conversation. Everything except what is new since the last turn is a cache hit at $0.006 per million tokens; the new part costs $0.30 per million at peak prices. The conversation grows every turn, so later turns send more.](../../../assets/images/halter-agent-loop/caching.png)
 
@@ -295,21 +305,20 @@ Prompt caching keeps this affordable. The provider keeps the start of a recent r
 
 *Without the cache, the same run would have cost about 11 times as much.*
 
-### What the run can't show
+## What the run taught
 
-The run can't say how good Halter is. Ten tasks with one trial each is a small sample, and a solve rate measured on so few trials can be far from the true one.
-
-A confidence interval is the range of true solve rates that fit a result. For 2 solved out of 10, the 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval) runs from about 6% to 51%. A harness that solves 6% of tasks and one that solves half of them could both score 2 of 10.
-
-![2 of 10 solved is 20%, with a 95% Wilson interval from about 6% to 51%.](../../../assets/images/halter-agent-loop/interval.png)
-
-*The dot is the measured 20%. The line is the range of true solve rates that fit it.*
-
-The run also can't be repeated exactly. The record doesn't say which version of the model answered, and DeepSeek points the name `deepseek-flash` at its newest version. A later run may get a different model under the same name, so comparing two versions of Halter will need both to call the same dated model version.
+| What the run showed | What it means for Halter |
+|---|---|
+| 7 of the 8 failed trials stopped without passing the task's tests | Before a task can end as `completed`, Halter needs to run the task's tests and send any failures back to the model |
+| One trial that ran out of turns used more than half of the input tokens | Long sessions cost the most, so each command's output needs a limit on how much it adds to the conversation |
+| The cache cut the cost about 11 times | Anything that trims the conversation has to leave the start of each request unchanged, or the cache stops working |
+| 4 of the 14 drawn tasks had broken tests or reference solutions | Every task set gets the nop and oracle checks before any score from it counts |
+| The record doesn't say which model version answered | DeepSeek points `deepseek-flash` at its newest version, so a comparison has to name a dated version |
+| 2 of 10 fits any true solve rate from 6% to 51% | A change needs many more trials, compared task by task, before it can be called better |
 
 ## Measuring a change
 
-Run the same agent twice on the same tasks and the score moves, because models are random and some tasks are flaky. Halter keeps a change only when it beats that noise:
+Each change in that table has to show that it helps, and ten trials can't show that. Run the same agent twice on the same tasks and the score moves, because models are random and some tasks are flaky. Halter keeps a change only when it beats that noise:
 
 - Run the old and new versions on the same model and the same tasks, none of which were used while making the change.
 - Average the trials on each task and take new − old for each task. Comparing each task with itself cancels out how hard it is.
@@ -325,11 +334,11 @@ One comparison of that size is 130 × 3 × 2 = 780 trials. At the Vals price tha
 
 ## What it doesn't do yet
 
-Halter has no sandbox, so commands run with the user's own permissions. There is no terminal UI, no live cost meter and no Responses API adapter. Nothing limits how much one command's output adds to the conversation. `halter resume` doesn't check the stored request hashes. The paired comparison above is designed and not yet built.
+Halter has no sandbox, so commands run with the user's own permissions. There is no terminal UI, no live cost meter and no Responses API adapter. `halter resume` doesn't check the stored request hashes. The paired comparison above is designed and not yet built.
 
 ## What's next
 
-Next come the paired comparison, a limit on command output that doesn't break caching, a live cost meter and a terminal view of a running session. After those comes a check that runs the task's own tests before a session may report `completed`.
+Next come the paired comparison, the limit on command output, a live cost meter and a terminal view of a running session. The check that runs a task's tests before it can end as `completed` comes after those.
 
 ## Read next
 
