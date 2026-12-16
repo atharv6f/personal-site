@@ -193,7 +193,7 @@ Most of the code in `shell` exists to stop commands. A command can start child p
 
 ## What broke and how it was fixed
 
-These are the real bugs found so far. Each fix came with a test that failed before the fix.
+These are eight of the real bugs found so far. Each fix came with a test that failed before the fix.
 
 | What went wrong | The fix |
 |---|---|
