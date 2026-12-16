@@ -20,9 +20,9 @@ Claude Code, Codex, OpenCode and Cline are all harnesses. Many coding agents run
 
 ## What a harness changes
 
-[HarnessTax](https://alphaxiv.org/abs/2612.05657), a UC Berkeley study, ran Claude Code, Codex and Pi with eight models on four benchmarks and compared the harnesses in pairs on the same model. The cost of a task differed in 71% of pairs. The share of tasks solved differed in 3%, and in none once the test allowed for the number of comparisons.
+[HarnessTax](https://alphaxiv.org/abs/2612.05657), a UC Berkeley study, ran Claude Code, Codex and Pi with eight models on four benchmarks. It compared the harnesses in pairs on the same model, with a paired test at the 5% level. The test found a cost gap in 71% of pairs. It found a gap in the share of tasks solved in 3%, and in none once corrected for the number of comparisons.
 
-![Pairs of harnesses run with the same model in HarnessTax. Cost per task differed in 71% of pairs, 51% after correcting for many comparisons. The share of tasks solved differed in 3% of pairs, 0% after correction.](../../../assets/images/halter-agent-loop/cost-vs-score.png)
+![Pairs of harnesses on the same model where a paired test found a significant gap, in HarnessTax. Cost per task: 71% of pairs, 51% after correcting for many comparisons. Share of tasks solved: 3% of pairs, 0% after correction.](../../../assets/images/halter-agent-loop/cost-vs-score.png)
 
 *On the same model, switching harness changed the cost far more often than the score.*
 
@@ -165,7 +165,7 @@ Each of these fixes came with a test that failed before it.
 | A killed command's child kept running on macOS | A second kill once bash has exited |
 | Command tests ran past their 3 second limit when the disk stalled on syncs | Test scratch folders live in memory |
 
-The macOS kill bug was the hardest to find. Session tests that stop a running `sleep 30` hung on macOS in about 4 of 6 runs. They never hung on Linux, even with the bash 3.2 that macOS ships. A test ruled out the idea that the machine ignored SIGTERM. Making each hanging test list every live process found the cause. The `sleep 30` was still running, adopted by the system, still in the command's group, and holding the output pipe open. On macOS, a kill sent to a group can miss a child that is being forked at that instant. bash 3.2 forks its last command, where bash 5 replaces itself with it. Halter sends the group a second kill once bash has exited.
+The macOS kill bug was the hardest to find. On macOS, about 4 of the 6 session tests that stop a running `sleep 30` hung in every run. They never hung on Linux, even with the bash 3.2 that macOS ships. A test ruled out the idea that the machine ignored SIGTERM. Making each hanging test list every live process found the cause. The `sleep 30` was still running, adopted by the system, still in the command's group, and holding the output pipe open. On macOS, a kill sent to a group can miss a child that is being forked at that instant. bash 3.2 forks its last command, where bash 5 replaces itself with it. Halter sends the group a second kill once bash has exited.
 
 ## Running Halter on Terminal-Bench
 
