@@ -6,7 +6,7 @@ draft: true
 tags: ["Halter", "agent loop", "evals"]
 ---
 
-Halter is an open-source agent harness written in Rust. It works on a coding task with a model in a terminal and records every step. On ten [Terminal-Bench](https://www.tbench.ai/) tasks it solved 2, for $0.93. The code is at [halter-harness/halter](https://github.com/halter-harness/halter).
+[Halter](https://github.com/halter-harness/halter) is an open-source agent harness written in Rust.
 
 ## What a harness is
 
@@ -211,7 +211,7 @@ The kill had missed it. On macOS, a signal sent to a process group can miss a pr
 
 ## Terminal-Bench and Harbor
 
-Terminal-Bench is a benchmark of tasks done in a terminal. Each task is an instruction, a container to work in, and a set of tests that run after the agent stops and score the work 1 or 0. The agent never sees these tests. [Harbor](https://github.com/harbor-framework/harbor) is the program that runs the benchmark: it starts the containers, runs an agent in each, and collects the scores. One attempt by an agent at one task is called a trial.
+[Terminal-Bench](https://www.tbench.ai/) is a benchmark of tasks done in a terminal. Each task is an instruction, a container to work in, and a set of tests that run after the agent stops and score the work 1 or 0. The agent never sees these tests. [Harbor](https://github.com/harbor-framework/harbor) is the program that runs the benchmark: it starts the containers, runs an agent in each, and collects the scores. One attempt by an agent at one task is called a trial.
 
 An agent plugs into Harbor through an adapter, a small Python program. Halter's adapter copies three files into the task's container: the `halter` program, the profile, and the security certificates Halter needs to reach the model's API over HTTPS. `halter` is built so it runs in any Linux container without installing anything. The adapter then starts Halter with the task's instruction.
 
