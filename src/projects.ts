@@ -54,7 +54,7 @@ export const projects: Project[] = [
       },
       {
         title: "Fast on your machine.",
-        text: "It will start quickly on a local model. Claude Code sends a local model about 25,000 tokens before the task, and one test waited 336.6 seconds for the first word.",
+        text: "It will start quickly on a local model. Most harnesses send a local model longer instructions than it needs before the task, and the first reply can take minutes.",
         source: "https://dev.to/mfolsom/the-ghost-in-the-cli-why-claude-code-kills-local-inference-dfc",
       },
       {
