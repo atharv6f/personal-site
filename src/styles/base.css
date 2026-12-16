@@ -297,6 +297,20 @@ body > footer p {
 .post-end .meta {
   margin: 0;
 }
+/* The way back from a post to its project: a line above the title and a link at the end. */
+.crumbs {
+  margin: 0;
+}
+.crumbs a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.crumbs a:hover {
+  color: var(--accent);
+}
+.post-end .back {
+  margin: 0 0 calc(0.5 * var(--u));
+}
 .post-end-row {
   display: flex;
   flex-wrap: wrap;

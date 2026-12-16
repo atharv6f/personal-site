@@ -22,9 +22,11 @@ interface Props {
   jsonLd?: "person" | "post";
   // A long post with a contents list gets the wider page.
   wide?: boolean;
+  // The project a page belongs to when its address doesn't say, as for a post.
+  project?: string;
 }
 const props = Astro.props;
-const inProject = projects.some((p) => props.path.startsWith(`/${p.slug}/`));
+const currentProject = props.project ?? projects.find((p) => props.path.startsWith(`/${p.slug}/`))?.slug;
 ---
 
 <!doctype html>
@@ -37,12 +39,12 @@ const inProject = projects.some((p) => props.path.startsWith(`/${p.slug}/`));
       <div class="wrap">
         {props.path !== "/" && <a class="site-name" href="/">{site.name}</a>}
         <nav class="site-nav" aria-label="Site">
-          <details class="menu" data-current={inProject ? "" : undefined}>
+          <details class="menu" data-current={currentProject ? "" : undefined}>
             <summary>Building</summary>
             <div class="menu-list">
               {
                 projects.map((p) => (
-                  <a href={`/${p.slug}/`} aria-current={props.path.startsWith(`/${p.slug}/`) ? "page" : undefined}>
+                  <a href={`/${p.slug}/`} aria-current={p.slug === currentProject ? (props.project ? "true" : "page") : undefined}>
                     {p.name}
                   </a>
                 ))
