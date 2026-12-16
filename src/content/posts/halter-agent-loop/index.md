@@ -102,12 +102,6 @@ Caps stop a session that runs too long. By default `halter run` allows 150 turns
 
 Halter writes each session to its own file under `~/.halter/sessions`. The file uses the [JSON Lines](https://jsonlines.org/) format: every line is a separate JSON object, and each one records a single event, such as a model reply or a command starting. Every request to the model is built from this file, so resume, audits and evaluation all read the same thing. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent.
 
-A crash while writing can leave only the last line half written. When Halter opens the file again, it deletes that line and carries on, and it stops on any other damage, because a crash can't cause it.
-
-![The session record is one JSON line per event, and each line names its parent line. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Line 17 was cut off by a crash. When Halter opens the file, it deletes a half-written last line and carries on. It stops on a complete line in the wrong shape, since a crash cannot cause that, and on a line from another version of Halter with a field it does not know, naming the field.](../../../assets/images/halter-agent-loop/record.png)
-
-*Halter repairs only the damage a crash can cause.*
-
 A trimmed piece of a made-up test session:
 
 ```json
@@ -123,13 +117,26 @@ Each `turn_started` line also stores a hash of the exact request sent to the mod
 
 ## Resuming after a crash
 
-`halter resume <ID>` picks a stopped session back up from its record, including one killed halfway through a command.
+`halter resume <ID>` carries on a session that stopped before its task ended, because Halter crashed or was killed. It can do this because Halter writes each step to the record before doing it, and writes the result after. So the record always shows the last step that started and whether it finished.
+
+Resume first opens the record and locks it, so no other Halter process can write to the same session. A crash while writing can leave only the last line half written, so Halter deletes that line and carries on from the lines before it. Any other damage stops the resume with an error, because a crash can't cause it.
+
+![The session record is one JSON line per event, and each line names its parent line. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Line 17 was cut off by a crash. When Halter opens the file, it deletes a half-written last line and carries on. It stops on a complete line in the wrong shape, since a crash cannot cause that, and on a line from another version of Halter with a field it does not know, naming the field.](../../../assets/images/halter-agent-loop/record.png)
+
+*Halter repairs only the damage a crash can cause.*
+
+Next, Halter reads the last turn in the record to find where the task stopped:
+
+- If the model's reply never arrived, Halter asks the model again. Nothing has run yet, so asking again is safe.
+- If a command started and has no result, nobody knows whether it ran. Running it again could do it twice, and skipping it could lose it. Halter writes the result as unknown, without running the command, and the model is told so.
+- If an edit started and has no result, Halter compares the file's hash now with the hashes from before and after the edit, which the record holds. That shows whether the edit landed.
+- Calls from the same reply that never started run as usual.
 
 ![A made-up example of resuming after a crash. Line 4 of the record starts a shell command, python migrate.py, and Halter is killed before any result line, so nobody knows whether the migration finished. halter resume writes line 5, session_resumed, and line 6, tool_call_finished with status unknown, without running the command again. On the next turn the model reads: the harness stopped while this command was running, so it may have run in part or in full. It can then check the database before running anything again.](../../../assets/images/halter-agent-loop/resume.png)
 
 *Halter never guesses whether an interrupted command ran. It tells the model the result is unknown.*
 
-Running the command again could do it twice, and skipping it could lose it. So the model gets an unknown result and can check. An interrupted edit is simpler: the record holds the file's hash before and after the edit, so Halter can tell whether it landed. `halter resume <ID> "<new task>"` also gives a finished session a new task.
+Then Halter rebuilds the conversation from the record, the same way it builds every request, and starts the next turn. The model sees everything it saw before the crash, plus the results resume wrote. `halter resume <ID> "<new task>"` also gives a finished session a new task.
 
 Halter's crash test stops it just before and just after each line of a sample session, then resumes it. Every time, the session ends the same way and no command runs twice.
 
