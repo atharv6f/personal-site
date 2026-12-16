@@ -1,5 +1,5 @@
 ---
-// Every project tab after Overview. Writing lists the posts tagged with the project's name.
+// Every project tab after Overview. The project's posts tab lists the posts tagged with its name.
 // A tab with nothing in it yet says so and nothing more.
 import Project from "../../layouts/Project.astro";
 import PostList from "../../components/PostList.astro";
@@ -14,7 +14,7 @@ export function getStaticPaths() {
   );
 }
 const { project, tab } = Astro.props;
-const posts = tab.slug === "writing" ? (await getPosts()).filter((p) => p.data.tags.includes(project.name)) : [];
+const posts = tab === project.postsTab ? (await getPosts()).filter((p) => p.data.tags.includes(project.name)) : [];
 ---
 
 <Project project={project} tab={tab}>

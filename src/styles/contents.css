@@ -1,7 +1,7 @@
 /* Long posts: a wider page and a contents list.
    Narrow screens get a floating button that opens the list as a panel. Wide
-   screens get it as a column on the left that stays in view while the text scrolls. No script:
-   where the browser supports scroll-target-group, CSS marks the section in view. */
+   screens get it as a column on the left that stays in view while the text scrolls. A small
+   script on the post page marks the section being read. */
 
 html {
   scroll-behavior: smooth;
@@ -160,20 +160,21 @@ html {
   }
 }
 
-/* Where supported, mark the section in view and open only its sub-list. */
-@supports (scroll-target-group: auto) {
-  .contents-side .contents-list {
-    scroll-target-group: auto;
-  }
-  .contents-side .contents-list a:target-current {
-    color: var(--accent);
-    border-left-color: var(--accent);
-    font-weight: 700;
-  }
-  .contents-side .contents-list li ol {
-    display: none;
-  }
-  .contents-side .contents-list li:has(a:target-current) > ol {
-    display: block;
-  }
+/* The script on the post page adds .spy and marks the section being read: its entry,
+   and the section around it when it is a sub-section, turn to the text colour, and every
+   other entry is muted. With scripts off the list keeps the plain look above. */
+.contents-list.spy a {
+  color: var(--muted);
+}
+.contents-list.spy li.current > a {
+  color: var(--text);
+}
+.contents-list.spy a[aria-current] {
+  color: var(--text);
+  font-weight: 700;
+  border-left-color: var(--text);
+}
+.contents-list.spy a:hover {
+  color: var(--accent);
+  border-left-color: var(--accent);
 }

@@ -1,0 +1,89 @@
+---
+// Marks the section being read in a post's contents list as the reader scrolls. The links
+// work without it; with scripts off the list just stays unmarked. scripts/check-dist.mjs
+// allows this one script on post pages by its data-contents-spy attribute.
+---
+
+<script is:inline data-contents-spy>
+  (() => {
+    const list = document.querySelector(".contents-side .contents-list");
+    if (!list) return;
+    const links = [...list.querySelectorAll("a")];
+    const headings = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    // Both boxes that can scroll the list: the panel on narrow screens, the column on wide ones.
+    const boxes = [list.closest(".contents-sticky"), list.closest(".contents-side")].filter(Boolean);
+    list.classList.add("spy");
+    let marked = null;
+    // An entry the reader picked stays marked until they scroll by hand. Near the end of the page
+    // a picked heading can't reach the top of the screen, so the rule below would mark a later one.
+    let picked = null;
+
+    // The section being read is the last one whose heading has passed a line a third of the
+    // way down the screen. Before the first heading, that is the first section.
+    function sectionInView() {
+      const root = document.documentElement;
+      const scrolls = root.scrollHeight > innerHeight;
+      // A short last section may never reach the line, so the bottom of a long page marks it.
+      if (scrolls && innerHeight + scrollY >= root.scrollHeight - 2) return links.length - 1;
+      const line = innerHeight / 3;
+      let index = 0;
+      headings.forEach((h, i) => {
+        if (h && h.getBoundingClientRect().top <= line) index = i;
+      });
+      return index;
+    }
+
+    // Scroll the list itself, never the page, so the marked entry stays visible in a long list.
+    function keepVisible(link) {
+      for (const box of boxes) {
+        if (box.scrollHeight <= box.clientHeight) continue;
+        const top = link.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        if (top < 0 || top + link.offsetHeight > box.clientHeight) {
+          box.scrollTop += top - box.clientHeight / 3;
+        }
+      }
+    }
+
+    function mark(link) {
+      if (link === marked) return;
+      if (marked) {
+        marked.removeAttribute("aria-current");
+        list.querySelector("li.current")?.classList.remove("current");
+      }
+      link.setAttribute("aria-current", "location");
+      // The top-level entry of the section, which is the link's own entry for a main section.
+      link.closest(".contents-list > li").classList.add("current");
+      keepVisible(link);
+      marked = link;
+    }
+
+    let queued = false;
+    function onScroll() {
+      if (queued || picked) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        mark(links[sectionInView()]);
+      });
+    }
+    function onPick(event) {
+      const link = event.target.closest("a");
+      if (!link) return;
+      picked = link;
+      mark(link);
+    }
+    // Input that scrolls the page by hand hands marking back to the scroll position.
+    function onHandScroll() {
+      if (!picked) return;
+      picked = null;
+      onScroll();
+    }
+    list.addEventListener("click", onPick);
+    for (const type of ["wheel", "touchmove", "keydown"]) {
+      addEventListener(type, onHandScroll, { passive: true });
+    }
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    mark(links[sectionInView()]);
+  })();
+</script>

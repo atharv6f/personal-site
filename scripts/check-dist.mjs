@@ -3,7 +3,7 @@
 //        npm run check -- --strict (TODO fails; also on when CI=true)
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { join, relative, extname, dirname, resolve } from "node:path";
+import { join, relative, extname, dirname, resolve, sep } from "node:path";
 
 const DIST = resolve("dist");
 const STRICT = process.env.CI === "true" || process.argv.includes("--strict");
@@ -95,13 +95,17 @@ for (const file of textFiles) {
     }
   }
 
-  // 3. Scripts. The Writing page is the one page allowed a script: its search box
-  // cannot filter as you type without one, and the page still lists every post with scripts off.
+  // 3. Scripts. Two kinds of page may have one, and each works with scripts off.
+  // The Writing page's search box cannot filter as you type without one; it still lists every post.
+  // A post's contents list cannot mark the section being read without its one marked script
+  // (src/components/ContentsSpy.astro); its links still work. Any other script on a post fails.
   if (extname(file) === ".html" && rel(file) !== join("writing", "index.html")) {
+    const isPost = rel(file).startsWith(`posts${sep}`);
+    let spies = 0;
     for (const m of text.matchAll(/<script\b[^>]*>/gi)) {
-      if (!/\btype\s*=\s*["']?application\/ld\+json["']?/i.test(m[0])) {
-        errors.push(`${rel(file)}: non-JSON-LD script tag: ${m[0]}`);
-      }
+      if (/\btype\s*=\s*["']?application\/ld\+json["']?/i.test(m[0])) continue;
+      if (isPost && /^<script\s+data-contents-spy\s*>$/i.test(m[0]) && ++spies === 1) continue;
+      errors.push(`${rel(file)}: non-JSON-LD script tag: ${m[0]}`);
     }
   }
 }

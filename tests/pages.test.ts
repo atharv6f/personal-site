@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { site, isTodo } from "../src/site.config.ts";
-import { projects, tabPath } from "../src/projects.ts";
+import { projects, tabPath, projectOfTags } from "../src/projects.ts";
 
 const skip = !existsSync("dist/index.html") && "dist/ not built";
 const read = (p: string) => readFileSync(`dist/${p}`, "utf8");
@@ -104,11 +104,62 @@ test("Projects: each has its tabs, and a tab with no content says only wip", { s
       const main = html.match(/<main[\s\S]*?<\/main>/)![0];
       const body = main.slice(main.indexOf("</nav>")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       const tagged = postDirs().filter((d) => postTags(d).includes(project.name));
-      if (!tab.slug) assert.ok(body.startsWith(project.about[0]), `${project.slug} overview text`);
-      else if (tab.slug === "writing" && tagged.length > 0) {
+      if (!tab.slug) assert.ok(decode(body).startsWith(project.about.join(" ")), `${project.slug} overview text`);
+      else if (tab.slug === project.postsTab.slug && tagged.length > 0) {
         for (const d of tagged) assert.match(main, new RegExp(`href="/posts/${escapeRe(d)}/"`));
       } else assert.equal(body, "wip", `${project.slug}/${tab.slug}`);
     }
+  }
+});
+
+test("Projects: the Overview shows each titled point with its source, the closing line and the code link", { skip }, () => {
+  for (const project of projects) {
+    const html = read(`${project.slug}/index.html`);
+    const main = decode(html.match(/<main[\s\S]*?<\/main>/)![0]);
+    for (const point of project.points ?? []) {
+      const item = main.match(new RegExp(`<li><strong>${escapeRe(point.title)}</strong>([\\s\\S]*?)</li>`));
+      assert.ok(item, `${project.slug}: ${point.title}`);
+      assert.ok(item[1].includes(point.text), `${project.slug}: ${point.title} text`);
+      if (point.source) assert.ok(item[1].includes(`<a href="${point.source}">source</a>`), `${point.title} source`);
+      else assert.doesNotMatch(item[1], /<a /, `${point.title} has no source`);
+    }
+    if (project.closing) assert.ok(main.includes(`<p>${project.closing}</p>`), `${project.slug} closing`);
+    if (project.code) {
+      const link = main.match(/<p class="code-link">[\s\S]*?<\/p>/)![0];
+      assert.match(link, new RegExp(`href="${escapeRe(project.code)}"`));
+      assert.match(link, /<svg[^>]*aria-hidden="true"[\s\S]*<path d="M12 \.297/, "GitHub mark");
+    }
+  }
+});
+
+test("Projects: the posts tab is one of the project's tabs", () => {
+  for (const project of projects) assert.ok(project.tabs.includes(project.postsTab), project.slug);
+});
+
+test("Posts: a project's post links back to the tab that lists it", { skip }, () => {
+  for (const d of postDirs()) {
+    const project = projectOfTags(postTags(d));
+    const html = read(`posts/${d}/index.html`);
+    if (!project) {
+      assert.doesNotMatch(html, /class="meta crumbs"|class="back"/, d);
+      continue;
+    }
+    const back = tabPath(project, project.postsTab);
+    const header = html.match(/<header class="post-header">[\s\S]*?<\/header>/)![0];
+    const crumbs = header.match(/<p class="meta crumbs">[\s\S]*?<\/p>/)![0];
+    assert.deepEqual(
+      [...crumbs.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]),
+      [
+        [`/${project.slug}/`, project.name],
+        [back, project.postsTab.label],
+      ],
+      d,
+    );
+    const end = html.slice(html.indexOf('class="post-end"'));
+    assert.match(end, new RegExp(`<p class="back"><a href="${escapeRe(back)}">More on ${escapeRe(project.name)}</a>`), d);
+    // The header's Building menu shows which project the post belongs to.
+    const menu = html.match(/<div class="menu-list">[\s\S]*?<\/div>/)![0];
+    assert.match(menu, new RegExp(`href="/${escapeRe(project.slug)}/" aria-current="true"`), d);
   }
 });
 

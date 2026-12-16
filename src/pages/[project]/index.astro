@@ -1,7 +1,9 @@
 ---
-// A project's Overview tab.
+// A project's Overview tab: its paragraphs, then its reasons to pick it as titled bullets,
+// a closing paragraph, and a link to its code.
 import Project from "../../layouts/Project.astro";
 import { projects } from "../../projects";
+import { githubPath } from "../../icons";
 
 export function getStaticPaths() {
   return projects.map((project) => ({ params: { project: project.slug }, props: { project } }));
@@ -12,13 +14,33 @@ const { project } = Astro.props;
 <Project project={project} tab={project.tabs[0]}>
   {project.about.map((paragraph) => <p>{paragraph}</p>)}
   {
-    project.code && (
-      <ul class="rows">
-        <li>
-          <span class="label">Code</span>
-          <a href={project.code}>{project.code.replace("https://", "")}</a>
-        </li>
+    project.points && (
+      <ul class="points">
+        {project.points.map((point) => (
+          <li>
+            <strong>{point.title}</strong> {point.text}
+            {point.source && (
+              <>
+                {" "}
+                (<a href={point.source}>source</a>)
+              </>
+            )}
+          </li>
+        ))}
       </ul>
+    )
+  }
+  {project.closing && <p>{project.closing}</p>}
+  {
+    project.code && (
+      <p class="code-link">
+        <a href={project.code}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false">
+            <path d={githubPath} />
+          </svg>
+          {project.code.replace("https://github.com/", "")}
+        </a>
+      </p>
     )
   }
 </Project>
