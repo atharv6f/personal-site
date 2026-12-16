@@ -146,20 +146,29 @@ A crash test in Halter checks that resume behaves this way. It stops Halter just
 
 ## The shell and edit tools
 
-For now, Halter ships with two tools:
+For now, Halter ships with two tools. `shell` runs commands, and `edit` changes files.
 
-- `shell` runs a bash command in the project's root folder, in a fresh shell each time. The time limit is 120 seconds by default and an hour at most. Output over 16 KB keeps its first and last 8 KB.
-- `edit` replaces one piece of text that appears exactly once in a file, or creates a new file.
+### The shell tool
+
+`shell` runs one bash command in the project's root folder and returns its exit code and output. Each call gets a fresh shell, so a `cd` in one call doesn't carry over to the next. A command gets 120 seconds by default and an hour at most. When the output is over 16 KB, the model gets the first 8 KB and the last 8 KB.
+
+### Stopping a command
 
 A command can start other programs. A test suite, for example, may start several worker processes. When a command runs past its time limit or is cancelled, Halter has to stop all of them, or they keep running with nothing in charge of them. Most of the shell tool's code does this.
 
-Halter starts each command in its own process group, so one signal reaches the command and everything it started. If Halter itself is killed, it can't send that signal. A small watchdog script, started alongside each command, notices that Halter is gone and stops the group instead.
+Halter starts each command in its own process group. A process group is a set of processes that the operating system can signal together, so one signal stops the command and everything it started.
 
-One kind of process is left running on purpose. A command ending in `&` starts a job in the background, such as a web server, and the model can use that server in its next call.
+That signal comes from Halter, so it can't be sent if Halter itself is killed. For that case, Halter also starts a watchdog with each command. The watchdog is a small script that checks Halter is still running. When Halter disappears, the watchdog stops the group.
 
 ![Halter starts each command, here npm test, in its own process group, which also holds the programs the command starts, such as test workers. A small watchdog script watches Halter. When the command is too slow or is cancelled, Halter asks every process in the group to stop and forces any still running two seconds later. When Halter itself is killed, the watchdog sees that Halter is gone and forces every process in the group to stop.](../../../assets/images/halter-agent-loop/watchdog.png)
 
 *Each command runs in its own process group, with a watchdog that stops the group if Halter dies.*
+
+One kind of process is left running on purpose. A command ending in `&` starts a job in the background, such as a web server, and the model can use that server in its next call.
+
+### The edit tool
+
+`edit` replaces one piece of text in a file, or creates a new file. The text to replace must appear exactly once. If it appears nowhere or more than once, the file is left alone and the model is told why. The new file is written in one step, so a crash leaves either the old file or the new one, never half of each.
 
 ## How Halter is tested
 
