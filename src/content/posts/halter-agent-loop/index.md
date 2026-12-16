@@ -236,7 +236,13 @@ A smoke run checks that the pipeline works before anything is measured. Harbor's
 
 The run used DeepSeek V4.1 Flash, an open-weight model, through DeepSeek's API. [Vals](https://www.vals.ai/benchmarks/terminal-bench-4-1) measured it at $0.54 per trial on Terminal-Bench 4.1. The run gave each of the ten tasks one trial, ran two at a time, and allowed at most an hour and $2 per trial.
 
-The run would pass if every trial ended with one of Halter's end reasons, every record line had the expected format, and Harbor showed tokens and cost for every trial. How many tasks were solved didn't count toward passing, because ten trials can't measure that.
+The run checked that each part of the pipeline worked. It passed if every trial met these conditions:
+
+- The trial ended with one of the end reasons Halter records, so it didn't crash or hang.
+- Every line of its session record had the expected format.
+- Harbor read its tokens and cost back from the record.
+
+The number of tasks solved wasn't part of the pass, because ten trials are too few to measure it.
 
 The run passed in 1 hour 10 minutes with no errors.
 
