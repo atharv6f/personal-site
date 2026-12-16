@@ -102,7 +102,7 @@ Caps stop a session that runs too long. By default `halter run` allows 150 turns
 
 Each session writes one [JSON Lines](https://jsonlines.org/) file under `~/.halter/sessions`, with one event per line. Every request to the model is built from this file, so resume, audits and evaluation all read the same thing. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent.
 
-![The session record is one JSON line per event. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Each later line points at its parent. A last line with no newline or that is not JSON is cut off as a torn write. Whole JSON that breaks the format is refused, since a crash can't write that. Another schema version or an unknown field is refused by name.](../../../assets/images/halter-agent-loop/record.png)
+![The session record is one JSON line per event, and each line names its parent line. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Line 17 was cut short by a crash. When Halter reads the file back, a torn last line (no newline, or not JSON) is cut off and the session carries on. A whole JSON line that breaks the format makes Halter refuse the file, and so does an unknown schema version or field, which it names.](../../../assets/images/halter-agent-loop/record.png)
 
 *A crash can only damage the last line, so the last line is the only one Halter will cut.*
 
