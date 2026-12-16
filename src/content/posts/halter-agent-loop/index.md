@@ -26,7 +26,7 @@ Claude Code, Codex, OpenCode and Cline are all harnesses. Many coding agents run
 
 *On the same model, switching harness changed the cost far more often than the score.*
 
-So with the model fixed, the harness mostly decides what a task costs. Three aims for Halter follow from that:
+So with the model fixed, the harness mostly decides what a task costs. Halter's aims follow from that:
 
 - Stay thin. A part goes in when the harness can't run without it. Anything else has to beat the version without it in a test.
 - Report the cost of every turn.
@@ -92,9 +92,9 @@ When the task is done, reply with a short summary of what you changed and how yo
 it, and call no tool. If you cannot finish, say what stopped you.
 ```
 
-Caps stop a session that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Every task ends with one of ten reasons.
+Caps stop a session that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Halter records why each task ended:
 
-![Every task ends with exactly one of ten reasons, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error. Completed only means the model stopped asking for tools.](../../../assets/images/halter-agent-loop/end-reasons.png)
+![Every task ends with exactly one reason, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error. Completed only means the model stopped asking for tools.](../../../assets/images/halter-agent-loop/end-reasons.png)
 
 *`cost_unknown` stops a session with a cost cap when the server doesn't report token counts.*
 
@@ -183,7 +183,7 @@ Ten tasks were drawn from Terminal-Bench 4.1.0 with a fixed seed before any run,
 
 ### Checking the tasks
 
-A task can be broken in two ways that make its score meaningless. The grader can pass a run that did nothing, or the task can't be solved as graded. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) covers both. Harbor has two built-in agents that test for them without calling a model.
+A task's score means nothing if the grader passes a run that did nothing, or if the task can't be solved as graded. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) covers both. Harbor has built-in agents that test for both without calling a model.
 
 ![Two checks on every task before any model call. The nop agent does nothing and must score 0; if it passes, the grader rewards no work. The oracle agent runs the task's own solution and must score 1; if it fails, the task can't be solved as graded. Fourteen tasks were drawn with a fixed seed until ten passed both. Four failed a check and were swapped: interleaved-vigenere, layout-config-recreation, mvcc-lsm-compaction and distributed-dedup.](../../../assets/images/halter-agent-loop/task-checks.png)
 
