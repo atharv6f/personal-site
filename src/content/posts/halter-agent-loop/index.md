@@ -119,7 +119,7 @@ A trimmed piece of a made-up test session:
 {"seq":16,"parent":15,"type":"prompt_ended","prompt":1,"reason":"completed"}
 ```
 
-Each `turn_started` line stores a hash of the request that turn sent. Rebuilding the request from the record and comparing hashes proves the record holds what the model saw. Halter's tests make that check. `halter resume` doesn't, so a newer version that lays out requests differently could resume an old session unnoticed.
+Each `turn_started` line also stores a hash of the exact request sent to the model on that turn. Halter's tests rebuild each request from the record and compare the hashes. When they match, the record holds everything the model saw.
 
 ## Resuming after a crash
 
