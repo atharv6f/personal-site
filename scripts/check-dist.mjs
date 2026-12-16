@@ -97,13 +97,15 @@ for (const file of textFiles) {
 
   // 3. Scripts. Two kinds of page may have one, and each works with scripts off.
   // The Writing page's search box cannot filter as you type without one; it still lists every post.
-  // A post's contents list cannot mark the section being read without one; its links still work.
-  const mayScript = rel(file) === join("writing", "index.html") || rel(file).startsWith(`posts${sep}`);
-  if (extname(file) === ".html" && !mayScript) {
+  // A post's contents list cannot mark the section being read without its one marked script
+  // (src/components/ContentsSpy.astro); its links still work. Any other script on a post fails.
+  if (extname(file) === ".html" && rel(file) !== join("writing", "index.html")) {
+    const isPost = rel(file).startsWith(`posts${sep}`);
+    let spies = 0;
     for (const m of text.matchAll(/<script\b[^>]*>/gi)) {
-      if (!/\btype\s*=\s*["']?application\/ld\+json["']?/i.test(m[0])) {
-        errors.push(`${rel(file)}: non-JSON-LD script tag: ${m[0]}`);
-      }
+      if (/\btype\s*=\s*["']?application\/ld\+json["']?/i.test(m[0])) continue;
+      if (isPost && /^<script\s+data-contents-spy\s*>$/i.test(m[0]) && ++spies === 1) continue;
+      errors.push(`${rel(file)}: non-JSON-LD script tag: ${m[0]}`);
     }
   }
 }

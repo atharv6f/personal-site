@@ -80,7 +80,22 @@ test("Contents: the section being read is marked as the page scrolls", { skip },
     await page.waitForFunction((t) => document.querySelector('.contents-side a[aria-current="location"]')?.textContent === t, last.text);
     assert.deepEqual(await marked(page), { entry: last.text, section: last.text, count: 1 });
 
+    // Near the end a picked heading can't reach the top of the screen; the picked entry stays marked.
+    // A tall screen keeps the second-to-last heading below the line at the bottom of the page.
+    const beforeLast = names[names.length - 2];
+    await page.setViewportSize({ width: 1400, height: 1600 });
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await page.waitForTimeout(300);
+    assert.equal((await marked(page)).entry, last.text);
+    // Picked from the middle, the page scrolls down to the bottom on its own.
+    await scrollTo(page, middle.id);
+    await page.click(`.contents-side a[href="#${beforeLast.id}"]`);
+    await page.waitForFunction(() => innerHeight + scrollY >= document.documentElement.scrollHeight - 2);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await marked(page), { entry: beforeLast.text, section: beforeLast.text, count: 1 });
+
     // The marked entry is inside the visible part of the contents column.
+    await page.setViewportSize({ width: 1400, height: 900 });
     const visible = await page.evaluate(() => {
       const box = document.querySelector(".contents-sticky")!.getBoundingClientRect();
       const link = document.querySelector('.contents-side a[aria-current="location"]')!.getBoundingClientRect();
