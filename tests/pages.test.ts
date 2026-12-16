@@ -119,9 +119,15 @@ test("Projects: the Overview shows each titled point with its source, the closin
     for (const point of project.points ?? []) {
       const item = main.match(new RegExp(`<li><strong>${escapeRe(point.title)}</strong>([\\s\\S]*?)</li>`));
       assert.ok(item, `${project.slug}: ${point.title}`);
-      assert.ok(item[1].includes(point.text), `${project.slug}: ${point.title} text`);
-      if (point.source) assert.ok(item[1].includes(`<a href="${point.source}">source</a>`), `${point.title} source`);
-      else assert.doesNotMatch(item[1], /<a /, `${point.title} has no source`);
+      const body = item[1].replace(/\s+/g, " ");
+      for (const sentence of point.sentences) {
+        // Each sentence is followed by its own source links, in order, or by none.
+        const links = (sentence.sources ?? []).map((url) => `<a href="${url}">source</a>`).join(", ");
+        const want = sentence.sources ? `${sentence.text} (${links})` : sentence.text;
+        assert.ok(body.includes(want), `${point.title}: ${sentence.text}`);
+      }
+      const linkCount = point.sentences.reduce((n, x) => n + (x.sources?.length ?? 0), 0);
+      assert.equal((item[1].match(/<a /g) ?? []).length, linkCount, `${point.title} link count`);
     }
     if (project.closing) assert.ok(main.includes(`<p>${project.closing}</p>`), `${project.slug} closing`);
     if (project.code) {

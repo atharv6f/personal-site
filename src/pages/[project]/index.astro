@@ -18,13 +18,25 @@ const { project } = Astro.props;
       <ul class="points">
         {project.points.map((point) => (
           <li>
-            <strong>{point.title}</strong> {point.text}
-            {point.source && (
+            <strong>{point.title}</strong>
+            {point.sentences.map((sentence) => (
               <>
                 {" "}
-                (<a href={point.source}>source</a>)
+                {sentence.text}
+                {sentence.sources && (
+                  <>
+                    {" ("}
+                    {sentence.sources.map((url, i) => (
+                      <>
+                        {i > 0 && ", "}
+                        <a href={url}>source</a>
+                      </>
+                    ))}
+                    {")"}
+                  </>
+                )}
               </>
-            )}
+            ))}
           </li>
         ))}
       </ul>

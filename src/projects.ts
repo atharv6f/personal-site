@@ -11,12 +11,16 @@ const changelog: Tab = { slug: "changelog", label: "Changelog" };
 const writing: Tab = { slug: "writing", label: "Writing" };
 const benchmarks: Tab = { slug: "benchmarks", label: "Benchmarks" };
 
-// One reason to pick a project, shown as a titled bullet on its Overview, with the page
-// that backs its numbers when it has some.
+// One sentence of a point, with the pages that back it when it states a finding.
+export interface Sentence {
+  text: string;
+  sources?: string[];
+}
+
+// One reason to pick a project, shown as a titled bullet on its Overview.
 export interface Point {
   title: string;
-  text: string;
-  source?: string;
+  sentences: Sentence[];
 }
 
 // A write-up of the Hugging Face Harness Leaderboard's November results, the source for
@@ -49,31 +53,52 @@ export const projects: Project[] = [
     points: [
       {
         title: "Tuned for open models.",
-        text: "Each open-weight model will get a setup that has been tested with it. On the same open model, switching harness changes 29 of every 100 task results.",
-        source: leaderboardReport,
+        sentences: [
+          { text: "Each open-weight model will get a setup that has been tested with it." },
+          {
+            text: "On the same open model, switching harness changes 29 of every 100 task results.",
+            sources: [leaderboardReport],
+          },
+        ],
       },
       {
-        title: "Fast on your machine.",
-        text: "It will start quickly on a local model. Most harnesses send a local model longer instructions than it needs before the task, and the first reply can take minutes.",
-        source: "https://dev.to/mfolsom/the-ghost-in-the-cli-why-claude-code-kills-local-inference-dfc",
+        title: "Fast and cheap.",
+        sentences: [
+          { text: "Halter will keep its instructions short and its tools simple, and it will show what each step costs." },
+          {
+            text: "Most harnesses send a model longer instructions than it needs, so on a local model the first reply takes longer than it should.",
+            sources: [
+              "https://dev.to/mfolsom/the-ghost-in-the-cli-why-claude-code-kills-local-inference-dfc",
+              "https://llmconfigurator.com/en/blog/best-agent-harness-for-local-llms",
+            ],
+          },
+          {
+            text: "Freehand, a harness with a very short prompt and a single tool, scored highest and cost least against Claude Code, Codex and others on frontier models.",
+            sources: ["https://github.com/microsoft/FreeHand"],
+          },
+        ],
       },
       {
         title: "Same result twice.",
-        text: "It will publish how often a task ends the same way when it runs again. The top harnesses solve only a third of tasks on all three tries.",
-        source: leaderboardReport,
-      },
-      {
-        title: "Cost you can see.",
-        text: "It will show what each step costs as it runs. On the same models, a solved task costs anywhere from $0.29 to $3.35 depending on the harness.",
-        source: leaderboardReport,
+        sentences: [
+          { text: "It will publish how often a task ends the same way when it runs again." },
+          {
+            text: "The top harnesses solve only a third of tasks on all three tries.",
+            sources: [leaderboardReport],
+          },
+        ],
       },
       {
         title: "Sandboxed commands.",
-        text: "Commands will run in a sandbox, so a bad command can't harm the rest of your machine.",
+        sentences: [{ text: "Commands will run in a sandbox, so a bad command can't harm the rest of your machine." }],
       },
       {
         title: "Private by default.",
-        text: "The model will never see your keys, and nothing will leave your machine except the calls to the model you chose.",
+        sentences: [
+          {
+            text: "The model will never see your keys, and nothing will leave your machine except the calls to the model you chose.",
+          },
+        ],
       },
     ],
     closing:
