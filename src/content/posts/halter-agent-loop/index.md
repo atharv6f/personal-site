@@ -211,7 +211,7 @@ Harbor files each trial as either scored or an infrastructure error, which is le
 
 ### Choosing and checking the tasks
 
-Ten tasks were drawn at random from Terminal-Bench 4.1.0, with a fixed seed and before any run, skipping tasks that need a GPU.
+Ten tasks were drawn at random from Terminal-Bench 4.1.0, with a fixed seed and before any run. For this first run, the draw skipped tasks that need a GPU.
 
 A task's score means nothing if its tests pass work that did nothing, or if the task can't be solved as the tests grade it. The [Agentic Benchmark Checklist](https://arxiv.org/abs/2507.02825) covers both problems, and Harbor has built-in agents that check for them without calling a model. The nop agent does nothing, so it must score 0. The oracle agent runs the task's reference solution, so it must score 1. A task that fails either check is swapped for the next one the seed gives.
 
