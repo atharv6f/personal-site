@@ -2,7 +2,7 @@
 title: "Building an agent harness"
 description: "Halter is a small open-source agent harness written in Rust. On ten Terminal-Bench tasks it solved 2, and the run cost $0.93."
 date: 2026-12-15
-draft: true
+draft: false
 tags: ["Halter", "agent loop", "evals"]
 ---
 
