@@ -153,7 +153,7 @@ Halter starts each command in its own process group, so one signal reaches the c
 
 One kind of process is left running on purpose. A command ending in `&` starts a job in the background, such as a web server, and the model can use that server in its next call.
 
-![halter starts each command in its own process group: bash, its child processes, and anything started with &. A watchdog, a tiny bash script, holds a pipe from halter that closes if halter dies, and then kills the whole group. bash waits on a pipe until the watchdog has started, so no command runs unwatched. A job started with & is left running once bash exits. On a timeout or cancel, halter sends the group SIGTERM, then SIGKILL two seconds later, and SIGKILL again after bash exits.](../../../assets/images/halter-agent-loop/watchdog.png)
+![Halter starts each command, here npm test, in its own process group, which also holds the programs the command starts, such as test workers. A small watchdog script watches Halter. When the command is too slow or is cancelled, Halter asks every process in the group to stop and forces any still running two seconds later. When Halter itself is killed, the watchdog sees that Halter is gone and forces every process in the group to stop.](../../../assets/images/halter-agent-loop/watchdog.png)
 
 *Each command runs in its own process group, with a watchdog that stops the group if Halter dies.*
 
