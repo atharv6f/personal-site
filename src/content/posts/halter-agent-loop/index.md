@@ -100,11 +100,11 @@ Caps stop a session that runs too long. By default `halter run` allows 150 turns
 
 ## The session record
 
-Halter writes each session to its own file under `~/.halter/sessions`. The file uses the [JSON Lines](https://jsonlines.org/) format: every line is a separate JSON object, and each one records a single event, such as a model reply or a command starting. Every request to the model is built from this file, so resume, audits and evaluation all read the same thing. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent.
+Halter writes each session to its own file under `~/.halter/sessions`. The file uses the [JSON Lines](https://jsonlines.org/) format: every line is a separate JSON object, and each one records a single event, such as a model reply or a command starting. Every request to the model is built from this file, so resume, audits and evaluation all read the same thing. Line 0 holds what ran: the commit Halter was built from, the profile, the system prompt and the tool definitions, each with a hash. Each later line points at its parent. A crash while writing can leave only the last line half written. When Halter opens the file again, it deletes that line and carries on, and it stops on any other damage, because a crash can't cause it.
 
-![The session record is one JSON line per event, and each line names its parent line. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Line 17 was cut short by a crash. When Halter reads the file back, a torn last line (no newline, or not JSON) is cut off and the session carries on. A whole JSON line that breaks the format makes Halter refuse the file, and so does an unknown schema version or field, which it names.](../../../assets/images/halter-agent-loop/record.png)
+![The session record is one JSON line per event, and each line names its parent line. Line 0, session_started, holds the build, the profile, the system prompt and the tools. Line 17 was cut off by a crash. When Halter opens the file, it deletes a half-written last line and carries on. It stops on a complete line in the wrong shape, since a crash cannot cause that, and on a line from another version of Halter with a field it does not know, naming the field.](../../../assets/images/halter-agent-loop/record.png)
 
-*A crash can only damage the last line, so the last line is the only one Halter will cut.*
+*Halter repairs only the damage a crash can cause.*
 
 A trimmed piece of a made-up test session:
 
