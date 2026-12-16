@@ -172,9 +172,9 @@ Halter stops a command's programs only when the command times out or is cancelle
 
 ## How Halter is tested
 
-None of Halter's tests calls a real model, reaches the internet or waits on real time. A scripted model plays back fixed replies, and the tests control the clock.
+Halter has about 17,700 lines of Rust with about 375 tests, and about 1,100 lines of Python with 44 tests. None of the tests calls a real model, reaches the internet or waits on real time. A scripted model plays back fixed replies, and the tests control the clock.
 
-Mutation testing checks the tests. cargo-mutants changes the code in small ways, such as turning `<` into `<=`, and lists each change no test caught. Each one gets a new test or a written reason it can't matter. Halter has about 17,700 lines of Rust with about 375 tests, and about 1,100 lines of Python with 44 tests.
+A passing test only helps if it would fail when the code is wrong. Mutation testing checks this. A tool called cargo-mutants makes one small change to the code at a time, such as turning `<` into `<=`, and runs the tests after each. If they all still pass, no test noticed the change. Each change like that gets a new test, or a written reason it can't matter.
 
 ## What broke and how it was fixed
 
