@@ -94,11 +94,9 @@ it, and call no tool. If you cannot finish, say what stopped you.
 
 Caps stop a session that runs too long. By default `halter run` allows 150 turns and two hours, and a cost cap in dollars is optional. Halter records why each task ended:
 
-![Every task ends with exactly one reason, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error. Completed only means the model stopped asking for tools.](../../../assets/images/halter-agent-loop/end-reasons.png)
+![Every task ends with exactly one reason, in four groups. The model says it is done: completed. A limit ran out: turn_cap, time_cap, cost_cap, cost_unknown. The model stopped short: refused, output_limit, context_full. Stopped from outside: cancelled, model_error.](../../../assets/images/halter-agent-loop/end-reasons.png)
 
 *`cost_unknown` stops a session with a cost cap when the server doesn't report token counts.*
-
-`completed` means the model stopped asking for tools. The benchmark run below shows how often that differs from a solved task.
 
 ## The session record
 
