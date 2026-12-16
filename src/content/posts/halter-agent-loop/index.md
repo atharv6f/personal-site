@@ -164,7 +164,7 @@ That signal comes from Halter, so it can't be sent if Halter itself is killed. F
 
 *Each command runs in its own process group, with a watchdog that stops the group if Halter dies.*
 
-One kind of process is left running on purpose. A command ending in `&` starts a job in the background, such as a web server, and the model can use that server in its next call.
+Halter stops a command's programs only when the command times out or is cancelled. When a command finishes normally, anything it started in the background with `&` keeps running. That lets the model start a web server in one call, such as `python server.py &`, and send requests to it in the next.
 
 ### The edit tool
 
