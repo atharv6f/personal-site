@@ -6,7 +6,7 @@ draft: true
 tags: ["Halter", "agent loop", "evals"]
 ---
 
-Halter is an open-source agent harness written in Rust. It takes a coding task, works on it with a model in a terminal, and records every step in a file it can resume from. On ten [Terminal-Bench](https://www.tbench.ai/) tasks it solved 2 for $0.93. That run shows the pipeline works end to end, and says little about how good Halter is. The code is at [halter-harness/halter](https://github.com/halter-harness/halter).
+Halter is an open-source agent harness written in Rust. It works on a coding task with a model in a terminal and records every step. On ten [Terminal-Bench](https://www.tbench.ai/) tasks it solved 2, for $0.93. The code is at [halter-harness/halter](https://github.com/halter-harness/halter).
 
 ## What a harness is
 
