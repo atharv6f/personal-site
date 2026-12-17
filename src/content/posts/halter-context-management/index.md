@@ -96,7 +96,7 @@ Anthropic's API refuses a history whose earlier turns have changed once the mode
 
 The reply reports how many results the server cleared. When that count differs from the record, Halter treats the call as failed. On Claude, the model reads the server's own placeholder in place of Halter's line.
 
-A six-call check against Claude Opus 5.5, for about 25 cents, tested the server's side first. The server accepted a trigger of 1 token, a keep count that grows between calls, and a keep count of 0. The cache held across a clear: call 4 read 5,654 of call 3's 5,656 tokens from the cache. The size the server reports back is the size after the clear, so call 6 reported 768 tokens after 5 results were cleared.
+A six-call check against Claude Opus 5.5, for about 25 cents, tested the server's side. The server accepted a trigger of 1 token, a keep count that grows between calls, and a keep count of 0. The cache held across a clear: call 4 read 5,654 of call 3's 5,656 tokens from the cache. The size the server reports back is the size after the clear, so call 6 reported 768 tokens after 5 results were cleared.
 
 ## The meter
 
