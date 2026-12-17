@@ -141,13 +141,13 @@ The live checks on Claude and DeepSeek run by hand, outside the automatic checks
 
 In the first row, Halter's tests run on a test clock that starts paused, and a paused clock jumps straight to the next timer whenever no task is ready. On Linux, connecting to a local socket finished before the clock checked. On macOS, the connection took a moment longer, so the clock jumped 30 seconds ahead and Halter's own connect limit fired. The fix pauses the clock only after the test's server has gone quiet. A test that opens a real socket never starts with the clock paused.
 
-## The benchmark and the run
+## The benchmark run
 
 [Terminal-Bench](https://www.tbench.ai/) tasks each come with a container and hidden checks that score the result. Halter runs them through Harbor, as [the first article](/posts/halter-agent-loop/) describes, along with how the 10 tasks were drawn and checked.
 
-The second run used the same 10 tasks from Terminal-Bench 4.1.0 and the same model name, `deepseek-flash`, through DeepSeek's own API. On the day, DeepSeek's pricing page said that name was served by DeepSeek-V4.1-Flash-1214. Each task had one try, two ran at a time in local Docker, and the run took 1 hour 32 minutes. The profile named the 1,000,000-token window and had no `[context]` table, so nothing was cleared.
+The run gave the same 10 tasks from Terminal-Bench 4.1.0 one try each, with the same model name as the first run, `deepseek-flash`, through DeepSeek's own API. On the day, DeepSeek's pricing page said that name was served by DeepSeek-V4.1-Flash-1214. Two trials ran at a time in local Docker, and the run took 1 hour 32 minutes. The profile named the 1,000,000-token window and had no `[context]` table, so nothing was cleared.
 
-The run's pass rule was written before it started. Every trial had to end with one of Halter's end reasons, every record line had to fit the record's schema, and every cut result had to name an output file that exists. All three held: 9 trials ended `completed` and 1 hit the 150-turn cap, and all 23 cut results had their file.
+Ten tasks are too few for a solve rate. The run's 688 model calls are enough to see how the parts in this article behave in real sessions: how large requests grow, how much the cache saves, and what the meter and the output files record. Its pass rule was written before it started. Every trial had to end with one of Halter's end reasons, every record line had to fit the record's schema, and every cut result had to name an output file that exists. All three held: 9 trials ended `completed`, 1 hit the 150-turn cap, and all 23 cut results had their file.
 
 | Task | Solved | How it ended | Calls | Minutes | Largest request | Cost at peak prices |
 |---|---|---|---|---|---|---|
@@ -162,11 +162,33 @@ The run's pass rule was written before it started. Every trial had to end with o
 | vllm-deepseek-streaming | no | completed | 150 | 32.7 | 370,916 | $0.478 |
 | wal-recovery-ordering | yes | completed | 22 | 27.8 | 69,523 | $0.079 |
 
-Halter solved 4 of the 10 tasks. The [run's notes](https://github.com/halter-harness/halter/blob/main/experiments/2026-12-16-second-smoke-run/notes.md) have the full table.
+The [run's notes](https://github.com/halter-harness/halter/blob/main/experiments/2026-12-16-second-smoke-run/notes.md) have the full table.
 
-## How the score compares
+## How large the requests grew
 
-The first run solved 2 of the same 10 tasks. risk-scorer-replay and wal-recovery-ordering were solved this time, and no task went the other way.
+Requests grew through each session. The largest request in a trial was 1.5 to 2.4 times that trial's mean, and the largest in the run reached 487,778 tokens, under half the window. At the default trigger of 80%, no trial would have cleared.
+
+![Largest request in each trial, in thousands of tokens, against deepseek-flash's 1,000k window: pretrain-shard-corruption 488k, vllm-deepseek-streaming 371k, risk-scorer-replay 262k, glycan-ms2-elucidation 232k, production-planning 192k, ontology-kg-querying 188k, atrx-vep-crispr 170k, gsea-proteomics 87k, wal-recovery-ordering 70k, bun-sourcemap-leak 36k. None reaches the default clearing point at 800k.](../../../assets/images/halter-context-management/largest.png)
+
+*On a 1,000,000-token window, no trial came near the default clearing point.*
+
+The longest reply was 32,294 tokens, about half of the 64,000-token output limit.
+
+## What the run cost
+
+The records put the run at $2.51 at peak prices. DeepSeek's balance went from $24.02 to $22.75, so $1.27 was paid. The run fell in off-peak hours, when DeepSeek charges half.
+
+The 688 calls sent 99.39 million input tokens and got back 1.41 million output tokens. Output was 1.4% of the tokens and $1.69 of the $2.51, because the cache made input cheap. The two trials that ran to 150 calls cost $1.16 together, 46% of the run.
+
+![Cost of each trial at peak prices: pretrain-shard-corruption $0.683, vllm-deepseek-streaming $0.478, risk-scorer-replay $0.339, glycan-ms2-elucidation $0.286, atrx-vep-crispr $0.184, production-planning $0.178, ontology-kg-querying $0.170, wal-recovery-ordering $0.079, gsea-proteomics $0.074, bun-sourcemap-leak $0.039. Solved: risk-scorer-replay, atrx-vep-crispr, production-planning, wal-recovery-ordering.](../../../assets/images/halter-context-management/cost.png)
+
+*The two longest trials scored 0 and cost almost half the run.*
+
+None of the 688 calls was marked cold. With nothing cleared, a cold call could come only from a pause long enough for the cache to expire, and no trial paused that long. The half rule flagged no healthy call.
+
+## The score
+
+Halter solved 4 of the 10 tasks. The first run solved 2 of the same 10: risk-scorer-replay and wal-recovery-ordering were solved this time, and no task went the other way.
 
 With one try per task, one task flipping moves the score by 10 points. The 95% [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval) for 2 of 10 runs from about 6% to 51%, and for 4 of 10 from about 17% to 69%. The first run's record also didn't name the backend, so the model behind `deepseek-flash` may have differed between the runs.
 
@@ -192,25 +214,7 @@ The gsea-proteomics task passed 10 of 16. The model ran the task's t-test on bot
 
 The glycan-ms2-elucidation task passed 11 of 12. Its one failed check compares the whole answer with the expected one, so the record doesn't show which of the five fields was wrong. The ontology-kg-querying task passed 11 of 13. Both failed checks ran the model's two queries on a hidden bundle of data and got rows that differ from the expected ones.
 
-## What the run cost
-
-The records put the run at $2.51 at peak prices. DeepSeek's balance went from $24.02 to $22.75, so $1.27 was paid. The run fell in off-peak hours, when DeepSeek charges half.
-
-The 688 calls sent 99.39 million input tokens and got back 1.41 million output tokens. Output was 1.4% of the tokens and $1.69 of the $2.51, because the cache made input cheap. The two trials that ran to 150 calls cost $1.16 together, 46% of the run.
-
-![Cost of each trial at peak prices: pretrain-shard-corruption $0.683, vllm-deepseek-streaming $0.478, risk-scorer-replay $0.339, glycan-ms2-elucidation $0.286, atrx-vep-crispr $0.184, production-planning $0.178, ontology-kg-querying $0.170, wal-recovery-ordering $0.079, gsea-proteomics $0.074, bun-sourcemap-leak $0.039. Solved: risk-scorer-replay, atrx-vep-crispr, production-planning, wal-recovery-ordering.](../../../assets/images/halter-context-management/cost.png)
-
-*The two longest trials scored 0 and cost almost half the run.*
-
-None of the 688 calls was marked cold. With nothing cleared, a cold call could come only from a pause long enough for the cache to expire, and no trial paused that long. The half rule flagged no healthy call.
-
 ## What the run taught
-
-The largest request reached 487,778 tokens, under half the window. At the default 80%, no trial would have cleared.
-
-![Largest request in each trial, in thousands of tokens, against deepseek-flash's 1,000k window: pretrain-shard-corruption 488k, vllm-deepseek-streaming 371k, risk-scorer-replay 262k, glycan-ms2-elucidation 232k, production-planning 192k, ontology-kg-querying 188k, atrx-vep-crispr 170k, gsea-proteomics 87k, wal-recovery-ordering 70k, bun-sourcemap-leak 36k. None reaches the default clearing point at 800k.](../../../assets/images/halter-context-management/largest.png)
-
-*On a 1,000,000-token window, no trial came near the default clearing point.*
 
 | Finding | Change |
 |---|---|
@@ -220,6 +224,7 @@ The largest request reached 487,778 tokens, under half the window. At the defaul
 | The longest reply was 32,294 tokens, about half of the 64,000-token output limit | The output limit stays at 64,000 |
 | The meter marked no call cold in 688 calls with no clears or long pauses | The cold rule stays as it is |
 
+
 ## Measuring a change
 
 Every fixed text the model reads is listed in a changelog file in the repository: the system prompt, the tool specs, and the lines for cut and cleared output, each with its size in bytes and its SHA-256 hash. A test compares the top entry with the texts in the code, so changing a text fails the checks until the changelog has an entry saying what changed and why.
@@ -228,11 +233,11 @@ A token budget file sets a limit for each part of a request, with the measured v
 
 ## What it doesn't do yet
 
-Halter has no model-written summary of a long session, so clearing is the only way it shrinks a request. The benchmark profile has clearing switched off. It is still unproven whether Anthropic checks a request against the window before or after its server clears.
+Every Halter number in this article comes from 10 tasks with one try each. Halter has no model-written summary of a long session, so clearing is the only way it shrinks a request. The benchmark profile has clearing switched off. It is still unproven whether Anthropic checks a request against the window before or after its server clears.
 
 ## What's next
 
-Next is the paired comparison, run first on a lower clearing trigger.
+Next is a full-size Halter run, then the paired comparison of a lower clearing trigger.
 
 ## Read next
 
